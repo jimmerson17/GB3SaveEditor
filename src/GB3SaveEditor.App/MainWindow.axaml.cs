@@ -1,0 +1,316 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using GB3SaveEditor.Core;
+
+namespace GB3SaveEditor.App;
+
+public partial class MainWindow : Window
+{
+    private static readonly string[] PlasticNames =
+        ["Plastic Low", "Plastic Med", "Plastic High", "HP Plastic Low", "HP Plastic Med", "HP Plastic High"];
+
+    private SaveDocument? _doc;
+    private string _fileName = "save.bin";
+    private bool _suppress; // ignore control changes while refreshing from the model
+
+    private readonly NumericUpDown[] _plasticControls = [];
+    private readonly TextBox[] _abilityIdBoxes = new TextBox[Part.AbilityCount];
+    private readonly TextBox[] _abilityValueBoxes = new TextBox[Part.AbilityCount];
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _plasticControls = [NumPlasticLow, NumPlasticMed, NumPlasticHigh, NumHpPlasticLow, NumHpPlasticMed, NumHpPlasticHigh];
+        CmbLabel.ItemsSource = Enum.GetValues<PartLabel>();
+        CmbRarity.ItemsSource = Enum.GetValues<PartRarity>();
+
+        BuildAbilityGrid();
+        WireHandlers();
+    }
+
+    private Part? CurrentPart =>
+        _doc is not null && CmbParts.SelectedIndex >= 0 && CmbParts.SelectedIndex < _doc.Parts.Count
+            ? _doc.Parts[CmbParts.SelectedIndex]
+            : null;
+
+    // ---------- file dialogs ----------
+
+    private async void OnOpenClick(object? sender, RoutedEventArgs e)
+    {
+        var picker = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (picker is null)
+            return;
+
+        var files = await picker.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Open save.bin",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("All files") { Patterns = ["*"] }],
+        });
+
+        if (files.Count == 0)
+            return;
+
+        using var stream = new MemoryStream();
+        await using (var file = await files[0].OpenReadAsync())
+            await file.CopyToAsync(stream);
+
+        try
+        {
+            _doc = SaveDocument.Load(stream.ToArray());
+            _fileName = files[0].Name;
+            BtnSave.IsEnabled = true;
+            Editor.IsEnabled = true;
+            RefreshFromDoc();
+            SetStatus($"Loaded '{_fileName}' ({_doc.Parts.Count} parts).", false);
+        }
+        catch (InvalidDataException ex)
+        {
+            _doc = null;
+            BtnSave.IsEnabled = false;
+            Editor.IsEnabled = false;
+            SetStatus(ex.Message, true);
+        }
+    }
+
+    private async void OnSaveClick(object? sender, RoutedEventArgs e)
+    {
+        if (_doc is null)
+            return;
+
+        var picker = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (picker is null)
+            return;
+
+        var target = await picker.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save save.bin",
+            SuggestedFileName = _fileName,
+            DefaultExtension = "bin",
+        });
+
+        if (target is null)
+            return;
+
+        await using var stream = await target.OpenWriteAsync();
+        await stream.WriteAsync(_doc.ToFileBytes());
+        SetStatus($"Saved to '{target.Name}'.", false);
+    }
+
+    // ---------- model → controls ----------
+
+    private void RefreshFromDoc()
+    {
+        if (_doc is null)
+            return;
+
+        _suppress = true;
+        try
+        {
+            TxtCredits.Text = _doc.Credits.ToString(CultureInfo.InvariantCulture);
+            TxtExperience.Text = _doc.Experience.ToString(CultureInfo.InvariantCulture);
+            TxtRank.Text = _doc.Rank.ToString(CultureInfo.InvariantCulture);
+
+            for (int i = 0; i < SaveDocument.PlasticCount; i++)
+                _plasticControls[i].Value = _doc.GetPlastic(i);
+
+            CmbParts.ItemsSource = _doc.Parts
+                .Select((p, i) => $"{p.Id} (part {i + 1})")
+                .ToList();
+            TxtPartCount.Text = $"{_doc.Parts.Count} parts";
+
+            CmbParts.SelectedIndex = _doc.Parts.Count > 0 ? 0 : -1;
+            RefreshPartFields();
+        }
+        finally
+        {
+            _suppress = false;
+        }
+    }
+
+    private void RefreshPartFields()
+    {
+        var part = CurrentPart;
+        if (part is null)
+            return;
+
+        _suppress = true;
+        try
+        {
+            TxtPartId.Text = part.Id.ToString(CultureInfo.InvariantCulture);
+            TxtPartDps.Text = part.WeaponDps.ToString(CultureInfo.InvariantCulture);
+            TxtPartSlot.Text = part.Slot.ToString(CultureInfo.InvariantCulture);
+            CmbLabel.SelectedItem = part.Label;
+            NumLevel.Value = part.Level;
+            CmbRarity.SelectedItem = part.Rarity;
+
+            for (int i = 0; i < Part.AbilityCount; i++)
+            {
+                _abilityIdBoxes[i].Text = part.GetAbilityId(i).ToString(CultureInfo.InvariantCulture);
+                _abilityValueBoxes[i].Text = part.GetAbilityValue(i).ToString(CultureInfo.InvariantCulture);
+            }
+        }
+        finally
+        {
+            _suppress = false;
+        }
+    }
+
+    // ---------- control wiring ----------
+
+    private void BuildAbilityGrid()
+    {
+        AddCell(new TextBlock { Text = "#", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, null, null);
+        AddCell(new TextBlock { Text = "Ability ID", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 1, null);
+        AddCell(new TextBlock { Text = "Value", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 3, null);
+
+        for (int i = 0; i < Part.AbilityCount; i++)
+        {
+            int row = i + 1;
+            AbilityGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+            AddCell(new TextBlock { Text = (i + 1).ToString(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4) }, null, row);
+
+            _abilityIdBoxes[i] = new TextBox { Margin = new Thickness(4) };
+            AddCell(_abilityIdBoxes[i], 1, row);
+
+            _abilityValueBoxes[i] = new TextBox { Margin = new Thickness(4) };
+            AddCell(_abilityValueBoxes[i], 3, row);
+        }
+    }
+
+    private void AddCell(Control control, int? column, int? row)
+    {
+        if (column is int col)
+            control.SetValue(Grid.ColumnProperty, col);
+        if (row is int r)
+            control.SetValue(Grid.RowProperty, r);
+
+        AbilityGrid.Children.Add(control);
+    }
+
+    private void WireHandlers()
+    {
+        CmbParts.SelectionChanged += (_, _) => RefreshPartFields();
+
+        HookText(TxtCredits, v => { if (TryInt(v, out var p)) _doc!.Credits = p; });
+        HookText(TxtExperience, v => { if (TryInt(v, out var p)) _doc!.Experience = p; });
+        HookText(TxtRank, v =>
+        {
+            if (TryInt(v, out var p))
+            {
+                _doc!.Rank = p;
+                TxtRank.Text = _doc.Rank.ToString(CultureInfo.InvariantCulture); // show clamp
+            }
+        });
+        HookText(TxtPartId, v => { if (CurrentPart is { } part && TryInt(v, out var p)) part.Id = p; });
+        HookText(TxtPartDps, v => { if (CurrentPart is { } part && TryShort(v, out var p)) part.WeaponDps = p; });
+        HookText(TxtPartSlot, v => { if (CurrentPart is { } part && TryShort(v, out var p)) part.Slot = p; });
+
+        for (int i = 0; i < SaveDocument.PlasticCount; i++)
+        {
+            int index = i;
+            foreach (var control in new NumericUpDown[] { _plasticControls[i] })
+                control.GetObservable(NumericUpDown.ValueProperty).Subscribe(new LambdaObserver<decimal?>((decimal? value) =>
+                {
+                    if (_suppress || _doc is null || value is null)
+                        return;
+                    _doc.SetPlastic(index, (short)decimal.Clamp(value.Value, short.MinValue, short.MaxValue));
+                }));
+        }
+
+        for (int i = 0; i < Part.AbilityCount; i++)
+        {
+            int index = i;
+            HookText(_abilityIdBoxes[i], v => { if (CurrentPart is { } part && TryShort(v, out var p)) part.SetAbilityId(index, p); });
+            HookText(_abilityValueBoxes[i], v => { if (CurrentPart is { } part && TryFloat(v, out var p)) part.SetAbilityValue(index, p); });
+        }
+
+        CmbLabel.SelectionChanged += (_, _) =>
+        {
+            if (!_suppress && CurrentPart is { } part && CmbLabel.SelectedItem is PartLabel label)
+                part.Label = label;
+        };
+
+        CmbRarity.SelectionChanged += (_, _) =>
+        {
+            if (!_suppress && CurrentPart is { } part && CmbRarity.SelectedItem is PartRarity rarity)
+                part.Rarity = rarity;
+        };
+
+        NumLevel.GetObservable(NumericUpDown.ValueProperty).Subscribe(new LambdaObserver<decimal?>((decimal? value) =>
+        {
+            if (!_suppress && CurrentPart is { } part && value is not null)
+                part.Level = (byte)decimal.Clamp(value.Value, byte.MinValue, byte.MaxValue);
+        }));
+    }
+
+    private void OnApplyLevelClick(object? sender, RoutedEventArgs e)
+    {
+        if (_doc is null || NumLevel.Value is not { } level)
+            return;
+
+        foreach (var part in _doc.Parts)
+            part.Level = (byte)decimal.Clamp(level, 1, 30);
+
+        RefreshPartFields();
+        SetStatus($"Applied level {(int)level} to all {_doc.Parts.Count} parts.", false);
+    }
+
+    private void OnApplyRarityClick(object? sender, RoutedEventArgs e)
+    {
+        if (_doc is null || CmbRarity.SelectedItem is not PartRarity rarity)
+            return;
+
+        foreach (var part in _doc.Parts)
+            part.Rarity = rarity;
+
+        RefreshPartFields();
+        SetStatus($"Applied rarity {rarity} to all {_doc.Parts.Count} parts.", false);
+    }
+
+    private void HookText(TextBox box, Action<string> onChange) =>
+        box.GetObservable(TextBox.TextProperty).Subscribe(new LambdaObserver<string?>((string? text) =>
+        {
+            if (!_suppress && text is not null)
+                onChange(text);
+        }));
+
+    // ---------- parsing / status ----------
+
+    private static bool TryInt(string? text, out int value) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+
+    private static bool TryShort(string? text, out short value) =>
+        short.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+
+    private static bool TryFloat(string? text, out float value) =>
+        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+    private void SetStatus(string message, bool isError)
+    {
+        Status.Text = message;
+        Status.Foreground = isError
+            ? Avalonia.Media.Brushes.Firebrick
+            : Avalonia.Media.Brushes.SeaGreen;
+    }
+}
+
+/// <summary>Minimal IObserver adapter so Avalonia property observables can take lambdas.</summary>
+internal sealed class LambdaObserver<T>(Action<T> onNext) : IObserver<T>
+{
+    public void OnCompleted() { }
+
+    public void OnError(Exception error) { }
+
+    public void OnNext(T value) => onNext(value);
+}

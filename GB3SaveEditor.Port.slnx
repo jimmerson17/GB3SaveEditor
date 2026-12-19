@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GB3SaveEditor.App/GB3SaveEditor.App.csproj" />
+    <Project Path="src/GB3SaveEditor.Core/GB3SaveEditor.Core.csproj" />
+    <Project Path="src/GB3SaveEditor.Web/GB3SaveEditor.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GB3SaveEditor.Core.Tests/GB3SaveEditor.Core.Tests.csproj" />
+  </Folder>
+</Solution>

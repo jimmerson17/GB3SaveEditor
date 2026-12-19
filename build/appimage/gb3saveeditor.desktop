@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=GB3 Save Editor
+GenericName=Save Editor
+Comment=Edit Gundam Breaker 3 (PS Vita/PS4) save files
+Exec=AppRun %f
+Icon=gb3saveeditor
+Categories=Utility;
+Terminal=false

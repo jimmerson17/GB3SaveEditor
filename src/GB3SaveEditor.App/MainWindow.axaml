@@ -1,0 +1,86 @@
+﻿<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="GB3SaveEditor.App.MainWindow"
+    Title="Gundam Breaker 3 Save Editor"
+    Width="1000" Height="720"
+    MinWidth="800" MinHeight="500">
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Padding="10,8" BorderThickness="0,0,0,1" BorderBrush="#33000000">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="BtnOpen" Content="Open save.bin" Click="OnOpenClick" />
+                <Button x:Name="BtnSave" Content="Save as..." Click="OnSaveClick" IsEnabled="False" />
+                <TextBlock x:Name="Status" Text="No file loaded." VerticalAlignment="Center" Foreground="Gray" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer>
+            <StackPanel Margin="14" Spacing="14" x:Name="Editor" IsEnabled="False">
+
+                <Expander Header="Player" IsExpanded="True">
+                    <Grid ColumnDefinitions="Auto,150,20,Auto,150,20,Auto,150" RowDefinitions="Auto" Margin="6">
+                        <TextBlock Grid.Column="0" Text="Credits" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Grid.Column="1" x:Name="TxtCredits" />
+                        <TextBlock Grid.Column="3" Text="Experience" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Grid.Column="4" x:Name="TxtExperience" />
+                        <TextBlock Grid.Column="6" Text="Rank (max 999)" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Grid.Column="7" x:Name="TxtRank" />
+                    </Grid>
+                </Expander>
+
+                <Expander Header="Plastics" IsExpanded="True">
+                    <Grid ColumnDefinitions="Auto,150,20,Auto,150,20,Auto,150,20,Auto,150,20,Auto,150,20,Auto,150"
+                          RowDefinitions="Auto" Margin="6">
+                        <TextBlock Grid.Column="0" Text="Plastic Low" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <NumericUpDown Grid.Column="1" x:Name="NumPlasticLow" Minimum="0" Maximum="32767" />
+                        <TextBlock Grid.Column="3" Text="Plastic Med" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <NumericUpDown Grid.Column="4" x:Name="NumPlasticMed" Minimum="0" Maximum="32767" />
+                        <TextBlock Grid.Column="6" Text="Plastic High" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <NumericUpDown Grid.Column="7" x:Name="NumPlasticHigh" Minimum="0" Maximum="32767" />
+                        <TextBlock Grid.Column="9" Text="HP Plastic Low" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <NumericUpDown Grid.Column="10" x:Name="NumHpPlasticLow" Minimum="0" Maximum="32767" />
+                        <TextBlock Grid.Column="12" Text="HP Plastic Med" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <NumericUpDown Grid.Column="13" x:Name="NumHpPlasticMed" Minimum="0" Maximum="32767" />
+                        <TextBlock Grid.Column="15" Text="HP Plastic High" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <NumericUpDown Grid.Column="16" x:Name="NumHpPlasticHigh" Minimum="0" Maximum="32767" />
+                    </Grid>
+                </Expander>
+
+                <Expander Header="Parts" IsExpanded="True">
+                    <StackPanel Spacing="10" Margin="6">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="Part" VerticalAlignment="Center" />
+                            <ComboBox x:Name="CmbParts" Width="260" />
+                            <TextBlock x:Name="TxtPartCount" VerticalAlignment="Center" Foreground="Gray" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="Auto,150,20,Auto,150,20,Auto,150" RowDefinitions="Auto,Auto,Auto,Auto">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="ID" VerticalAlignment="Center" Margin="0,4,8,4" />
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtPartId" Margin="0,4" />
+                            <TextBlock Grid.Row="0" Grid.Column="3" Text="Weapon DPS" VerticalAlignment="Center" Margin="0,4,8,4" />
+                            <TextBox Grid.Row="0" Grid.Column="4" x:Name="TxtPartDps" Margin="0,4" />
+                            <TextBlock Grid.Row="0" Grid.Column="6" Text="Slot" VerticalAlignment="Center" Margin="0,4,8,4" />
+                            <TextBox Grid.Row="0" Grid.Column="7" x:Name="TxtPartSlot" Margin="0,4" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Label" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="CmbLabel" Margin="0,4" HorizontalAlignment="Stretch" />
+                            <TextBlock Grid.Row="1" Grid.Column="3" Text="Level (1–30)" VerticalAlignment="Center" Margin="0,4,8,4" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="4" x:Name="NumLevel" Minimum="1" Maximum="30" Margin="0,4" />
+                            <TextBlock Grid.Row="1" Grid.Column="6" Text="Rarity" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox Grid.Row="1" Grid.Column="7" x:Name="CmbRarity" Margin="0,4" HorizontalAlignment="Stretch" />
+
+                            <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="7" Orientation="Horizontal" Spacing="10" Margin="0,6">
+                                <Button x:Name="BtnApplyLevel" Content="Apply level to all parts" Click="OnApplyLevelClick" />
+                                <Button x:Name="BtnApplyRarity" Content="Apply rarity to all parts" Click="OnApplyRarityClick" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid x:Name="AbilityGrid" ColumnDefinitions="Auto,160,20,160" />
+                    </StackPanel>
+                </Expander>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

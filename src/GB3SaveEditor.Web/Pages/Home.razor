@@ -1,0 +1,276 @@
+@page "/"
+@using System.IO
+@using System.Globalization
+@using GB3SaveEditor.Core
+@inject IJSRuntime JS
+
+<PageTitle>GB3 Save Editor</PageTitle>
+
+<h1>Gundam Breaker 3 Save Editor</h1>
+<p class="hint">
+    Edits a decrypted PS Vita/PS4 <code>save.bin</code> in your browser — nothing is uploaded anywhere.
+</p>
+
+<div class="toolbar">
+    <InputFile OnChange="LoadFileAsync" accept=".bin" />
+    <button class="btn" disabled="@(_doc is null)" @onclick="DownloadAsync">Save @_fileName</button>
+</div>
+
+@if (_status is not null)
+{
+    <p class="@(_statusIsError ? "error" : "ok")">@_status</p>
+}
+
+@if (_doc is not null)
+{
+    <h2>Player</h2>
+    <div class="grid2">
+        <label>Credits <input type="number" value="@_credits" @onchange="() => { if (TryInt(_credits, out var v)) _doc.Credits = v; }" /></label>
+        <label>Experience <input type="number" value="@_experience" @onchange="() => { if (TryInt(_experience, out var v)) _doc.Experience = v; }" /></label>
+        <label>Rank (max 999) <input type="number" value="@_rank" @onchange="WriteRank" /></label>
+    </div>
+
+    <h2>Plastics</h2>
+    <div class="grid3">
+        @foreach (var (name, index) in PlasticNames.Select((n, i) => (n, i)))
+        {
+            <label>@name <input type="number" min="0" max="32767" value="@_plastics[index]"
+                                @onchange="(e) => WritePlastic(index, e)" /></label>
+        }
+    </div>
+
+    <h2>Parts (@_doc.Parts.Count total)</h2>
+    <select value="@_partIndex" @onchange="SelectPart">
+        @for (int i = 0; i < _doc.Parts.Count; i++)
+        {
+            <option value="@i">@($"{_doc.Parts[i].Id} (part {i + 1})")</option>
+        }
+    </select>
+
+    @if (_currentPart is not null)
+    {
+        <div class="grid2">
+            <label>ID <input type="number" value="@_partId" @onchange="() => { if (TryInt(_partId, out var v)) _currentPart.Id = v; }" /></label>
+            <label>Weapon DPS <input type="number" value="@_partDps" @onchange="() => { if (TryShort(_partDps, out var v)) _currentPart.WeaponDps = v; }" /></label>
+            <label>Slot <input type="number" value="@_partSlot" @onchange="() => { if (TryShort(_partSlot, out var v)) _currentPart.Slot = v; }" /></label>
+            <label>Label
+                <select @bind="_partLabel">
+                    @foreach (var label in Enum.GetValues<PartLabel>())
+                    {
+                        <option value="@label">@label</option>
+                    }
+                </select>
+            </label>
+            <label>Level (1–30) <input type="number" min="1" max="30" value="@_partLevel" @onchange="WriteLevel" /></label>
+            <label>Rarity
+                <select @bind="_partRarity">
+                    @foreach (var rarity in Enum.GetValues<PartRarity>())
+                    {
+                        <option value="@rarity">@rarity</option>
+                    }
+                </select>
+            </label>
+        </div>
+
+        <p>
+            <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = CurrentLevelValue())">Apply level to all parts</button>
+            <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _partRarity)">Apply rarity to all parts</button>
+        </p>
+
+        <h3>Abilities</h3>
+        <table class="abilities">
+            <thead>
+                <tr><th>#</th><th>Ability ID</th><th>Value</th></tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Part.AbilityCount; i++)
+                {
+                    var idx = i;
+                    <tr>
+                        <td>@(idx + 1)</td>
+                        <td><input type="number" value="@_abilityIds[idx]" @onchange="(e) => WriteAbilityId(idx, e)" /></td>
+                        <td><input type="number" step="0.01" value="@_abilityValues[idx]" @onchange="(e) => WriteAbilityValue(idx, e)" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private static readonly string[] PlasticNames =
+        ["Plastic Low", "Plastic Med", "Plastic High", "HP Plastic Low", "HP Plastic Med", "HP Plastic High"];
+
+    private SaveDocument? _doc;
+    private string _fileName = "save.bin";
+    private string? _status;
+    private bool _statusIsError;
+
+    // Player fields
+    private string _credits = "";
+    private string _experience = "";
+    private string _rank = "";
+    private string[] _plastics = Enumerable.Repeat("0", SaveDocument.PlasticCount).ToArray();
+
+    // Part fields
+    private int _partIndex = -1;
+    private Part? _currentPart =>
+        _doc is not null && _partIndex >= 0 && _partIndex < _doc.Parts.Count ? _doc.Parts[_partIndex] : null;
+
+    private string _partId = "";
+    private string _partDps = "";
+    private string _partSlot = "";
+    private PartLabel _partLabel;
+    private string _partLevel = "1";
+    private PartRarity _partRarity;
+    private string[] _abilityIds = Enumerable.Repeat("0", Part.AbilityCount).ToArray();
+    private string[] _abilityValues = Enumerable.Repeat("0", Part.AbilityCount).ToArray();
+
+    private async Task LoadFileAsync(InputFileChangeEventArgs e)
+    {
+        const long maxBytes = 64L * 1024 * 1024;
+        if (e.File.Size > maxBytes)
+        {
+            SetStatus($"File too large ({e.File.Size} bytes).", true);
+            return;
+        }
+
+        using var stream = e.File.OpenReadStream(maxBytes);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+
+        try
+        {
+            _doc = SaveDocument.Load(buffer.ToArray());
+            _fileName = e.File.Name;
+            RefreshFromDoc();
+            SetStatus($"Loaded '{e.File.Name}' ({_doc.Parts.Count} parts).", false);
+        }
+        catch (InvalidDataException ex)
+        {
+            _doc = null;
+            SetStatus(ex.Message, true);
+        }
+    }
+
+    private async Task DownloadAsync()
+    {
+        if (_doc is null)
+            return;
+
+        await JS.InvokeVoidAsync("gb3io.saveFile", _fileName, _doc.ToFileBytes());
+        SetStatus("Saved to your downloads.", false);
+    }
+
+    private void RefreshFromDoc()
+    {
+        if (_doc is null)
+            return;
+
+        _credits = _doc.Credits.ToString(CultureInfo.InvariantCulture);
+        _experience = _doc.Experience.ToString(CultureInfo.InvariantCulture);
+        _rank = _doc.Rank.ToString(CultureInfo.InvariantCulture);
+        _plastics = Enumerable.Range(0, SaveDocument.PlasticCount)
+            .Select(i => _doc.GetPlastic(i).ToString(CultureInfo.InvariantCulture))
+            .ToArray();
+
+        _partIndex = _doc.Parts.Count > 0 ? 0 : -1;
+        RefreshPartFields();
+    }
+
+    private void RefreshPartFields()
+    {
+        var part = _currentPart;
+        if (part is null)
+            return;
+
+        _partId = part.Id.ToString(CultureInfo.InvariantCulture);
+        _partDps = part.WeaponDps.ToString(CultureInfo.InvariantCulture);
+        _partSlot = part.Slot.ToString(CultureInfo.InvariantCulture);
+        _partLabel = part.Label;
+        _partLevel = part.Level.ToString(CultureInfo.InvariantCulture);
+        _partRarity = part.Rarity;
+        _abilityIds = Enumerable.Range(0, Part.AbilityCount)
+            .Select(i => part.GetAbilityId(i).ToString(CultureInfo.InvariantCulture))
+            .ToArray();
+        _abilityValues = Enumerable.Range(0, Part.AbilityCount)
+            .Select(i => part.GetAbilityValue(i).ToString(CultureInfo.InvariantCulture))
+            .ToArray();
+    }
+
+    private void SelectPart(ChangeEventArgs e)
+    {
+        _partIndex = int.Parse(e.Value!.ToString()!, CultureInfo.InvariantCulture);
+        RefreshPartFields();
+    }
+
+    private void WriteRank()
+    {
+        if (TryInt(_rank, out var v))
+        {
+            _doc!.Rank = v;
+            _rank = _doc.Rank.ToString(CultureInfo.InvariantCulture); // show clamp
+        }
+    }
+
+    private void WritePlastic(int index, ChangeEventArgs e)
+    {
+        if (TryShort(e.Value?.ToString(), out var v))
+        {
+            _doc!.SetPlastic(index, v);
+            _plastics[index] = v.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private byte CurrentLevelValue() =>
+        byte.TryParse(_partLevel, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : _currentPart!.Level;
+
+    private void WriteLevel()
+    {
+        if (_currentPart is not null && byte.TryParse(_partLevel, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v))
+            _currentPart.Level = v;
+    }
+
+    private void WriteAbilityId(int index, ChangeEventArgs e)
+    {
+        if (_currentPart is not null && TryShort(e.Value?.ToString(), out var v))
+        {
+            _currentPart.SetAbilityId(index, v);
+            _abilityIds[index] = v.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private void WriteAbilityValue(int index, ChangeEventArgs e)
+    {
+        if (_currentPart is not null &&
+            float.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
+        {
+            _currentPart.SetAbilityValue(index, v);
+            _abilityValues[index] = v.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private void ApplyToAll(Action<Part> edit)
+    {
+        if (_doc is null)
+            return;
+
+        foreach (var part in _doc.Parts)
+            edit(part);
+
+        RefreshPartFields();
+        SetStatus($"Applied to all {_doc.Parts.Count} parts.", false);
+    }
+
+    private static bool TryInt(string? text, out int value) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+
+    private static bool TryShort(string? text, out short value) =>
+        short.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+
+    private void SetStatus(string message, bool isError)
+    {
+        _status = message;
+        _statusIsError = isError;
+    }
+}

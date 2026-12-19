@@ -1,0 +1,83 @@
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0;
+    background: #fafafa;
+    color: #1c1e21;
+}
+
+.content {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem 4rem;
+}
+
+h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+h2 { font-size: 1.2rem; margin-top: 1.75rem; border-bottom: 1px solid #ddd; padding-bottom: 0.25rem; }
+h3 { font-size: 1.05rem; }
+.hint { color: #666; }
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.btn {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+}
+
+.btn:disabled { background: #9ca3af; cursor: default; }
+.btn.small { padding: 0.3rem 0.7rem; font-size: 0.9rem; }
+
+.grid2, .grid3 {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.75rem 0;
+}
+
+.grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+
+input, select {
+    padding: 0.4rem 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.95rem;
+}
+
+select { max-width: 320px; }
+
+table.abilities { border-collapse: collapse; margin-top: 0.5rem; }
+table.abilities th, table.abilities td { border: 1px solid #ddd; padding: 0.35rem 0.6rem; text-align: left; }
+table.abilities input { width: 8rem; }
+
+p.ok { color: #15803d; }
+p.error { color: #b91c1c; }
+
+.loading-progress {
+    position: absolute;
+    inset: 20vh auto 0 auto;
+    transform: translateX(-50%);
+    display: block;
+    width: 8rem;
+    height: 8rem;
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0.6rem 1.25rem 0.7rem;
+    background: #b91c1c;
+    color: #fff;
+}
