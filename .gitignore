@@ -2,3 +2,4 @@ bin/
 obj/
 dist/
 *.user
+build/appimage/appimagetool-x86_64.AppImage

@@ -37,8 +37,7 @@ dotnet run --project src/GB3SaveEditor.App
 # web dev run (needs .NET 10 SDK)
 dotnet run --project src/GB3SaveEditor.Web   # opens https://localhost:5XXXX
 
-# web production build → static files in src/GB3SaveEditor.Web/bin/Release/net10.0/publ
-ish
+# web production build → static files in src/GB3SaveEditor.Web/bin/Release/net10.0/publish
 dotnet publish src/GB3SaveEditor.Web -c Release
 
 # core format engine tests
@@ -47,6 +46,10 @@ dotnet test
 
 The AppImage Docker build also runs a headless smoke test of the app under Xvfb
 (`GB3_SMOKE=1`) on every build and fails if it can't initialize.
+
+On machines where `docker build` misbehaves, the same pipeline is available as
+plain `docker run` steps: `build/appimage/build_on_windows_host.bat` (publish
+container → package container), with `run_publish.sh` / `run_package.sh`.
 
 Deploy the published web app to any static host (GitHub Pages, nginx, `dotnet serve`).
 No server logic, no uploads — file editing happens in the browser only.
