@@ -25,8 +25,8 @@
 {
     <h2>Player</h2>
     <div class="grid2">
-        <label>Credits <input type="number" value="@_credits" @onchange="() => { if (TryInt(_credits, out var v)) _doc.Credits = v; }" /></label>
-        <label>Experience <input type="number" value="@_experience" @onchange="() => { if (TryInt(_experience, out var v)) _doc.Experience = v; }" /></label>
+        <label>Credits <input type="number" value="@_credits" @onchange="OnCreditsChanged" /></label>
+        <label>Experience <input type="number" value="@_experience" @onchange="OnExperienceChanged" /></label>
         <label>Rank (max 999) <input type="number" value="@_rank" @onchange="WriteRank" /></label>
     </div>
 
@@ -50,9 +50,9 @@
     @if (_currentPart is not null)
     {
         <div class="grid2">
-            <label>ID <input type="number" value="@_partId" @onchange="() => { if (TryInt(_partId, out var v)) _currentPart.Id = v; }" /></label>
-            <label>Weapon DPS <input type="number" value="@_partDps" @onchange="() => { if (TryShort(_partDps, out var v)) _currentPart.WeaponDps = v; }" /></label>
-            <label>Slot <input type="number" value="@_partSlot" @onchange="() => { if (TryShort(_partSlot, out var v)) _currentPart.Slot = v; }" /></label>
+            <label>ID <input type="number" value="@_partId" @onchange="OnPartIdChanged" /></label>
+            <label>Weapon DPS <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
+            <label>Slot <input type="number" value="@_partSlot" @onchange="OnPartSlotChanged" /></label>
             <label>Label
                 <select @bind="_partLabel">
                     @foreach (var label in Enum.GetValues<PartLabel>())
@@ -73,7 +73,7 @@
         </div>
 
         <p>
-            <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = CurrentLevelValue())">Apply level to all parts</button>
+            <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = _currentPart!.Level)">Apply level to all parts</button>
             <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _partRarity)">Apply rarity to all parts</button>
         </p>
 
@@ -204,11 +204,41 @@
         RefreshPartFields();
     }
 
-    private void WriteRank()
+    private void OnCreditsChanged(ChangeEventArgs e)
     {
-        if (TryInt(_rank, out var v))
+        if (_doc is not null && TryInt(e.Value?.ToString(), out var v))
+            _doc.Credits = v;
+    }
+
+    private void OnExperienceChanged(ChangeEventArgs e)
+    {
+        if (_doc is not null && TryInt(e.Value?.ToString(), out var v))
+            _doc.Experience = v;
+    }
+
+    private void OnPartIdChanged(ChangeEventArgs e)
+    {
+        if (_currentPart is { } part && TryInt(e.Value?.ToString(), out var v))
+            part.Id = v;
+    }
+
+    private void OnPartDpsChanged(ChangeEventArgs e)
+    {
+        if (_currentPart is { } part && TryShort(e.Value?.ToString(), out var v))
+            part.WeaponDps = v;
+    }
+
+    private void OnPartSlotChanged(ChangeEventArgs e)
+    {
+        if (_currentPart is { } part && TryShort(e.Value?.ToString(), out var v))
+            part.Slot = v;
+    }
+
+    private void WriteRank(ChangeEventArgs e)
+    {
+        if (_doc is not null && TryInt(e.Value?.ToString(), out var v))
         {
-            _doc!.Rank = v;
+            _doc.Rank = v;
             _rank = _doc.Rank.ToString(CultureInfo.InvariantCulture); // show clamp
         }
     }
@@ -222,12 +252,9 @@
         }
     }
 
-    private byte CurrentLevelValue() =>
-        byte.TryParse(_partLevel, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : _currentPart!.Level;
-
-    private void WriteLevel()
+    private void WriteLevel(ChangeEventArgs e)
     {
-        if (_currentPart is not null && byte.TryParse(_partLevel, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v))
+        if (_currentPart is not null && byte.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v))
             _currentPart.Level = v;
     }
 
