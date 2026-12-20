@@ -13,9 +13,16 @@
 </p>
 
 <div class="toolbar">
-    <InputFile OnChange="LoadFileAsync" accept=".dat,.bin,SAVEDATA.DAT" />
+    <label class="btn upload-btn">
+        @(_doc is null ? "Upload test file" : $"Reload ({_fileName})")
+        <InputFile OnChange="LoadFileAsync" accept=".dat,.bin,SAVEDATA.DAT,save.bin" />
+    </label>
     <button class="btn" disabled="@(_doc is null)" @onclick="DownloadAsync">Save @_fileName</button>
 </div>
+<p class="hint">
+    Upload <code>SAVEDATA.DAT</code> (Vita/Adrenaline) or <code>save.bin</code> (PC).
+    The file is read locally in your browser — it never leaves the device.
+</p>
 
 @if (_status is not null)
 {
