@@ -1,0 +1,16 @@
+services:
+  gb3-web:
+    image: caddy:2-alpine
+    container_name: gb3-web
+    restart: unless-stopped
+    ports:
+      - "8096:80"
+    volumes:
+      - E:/GB3WebInstall/site:/srv:ro
+      - E:/GB3WebInstall/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - pubnet
+
+networks:
+  pubnet:
+    external: true
