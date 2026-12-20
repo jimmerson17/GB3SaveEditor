@@ -8,11 +8,12 @@
 
 <h1>Gundam Breaker 3 Save Editor</h1>
 <p class="hint">
-    Edits a decrypted PS Vita/PS4 <code>save.bin</code> in your browser — nothing is uploaded anywhere.
+    Edits a decrypted Gundam Breaker 3 save (<code>SAVEDATA.DAT</code> / PS4 <code>save.bin</code>)
+    in your browser — nothing is uploaded anywhere.
 </p>
 
 <div class="toolbar">
-    <InputFile OnChange="LoadFileAsync" accept=".bin" />
+    <InputFile OnChange="LoadFileAsync" accept=".dat,.bin,SAVEDATA.DAT" />
     <button class="btn" disabled="@(_doc is null)" @onclick="DownloadAsync">Save @_fileName</button>
 </div>
 
@@ -43,12 +44,13 @@
     <select value="@_partIndex" @onchange="SelectPart">
         @for (int i = 0; i < _doc.Parts.Count; i++)
         {
-            <option value="@i">@($"{_doc.Parts[i].Id} (part {i + 1})")</option>
+            <option value="@i">@($"{PartNames.GetDisplayName(_doc.Parts[i].Id)} (part {i + 1})")</option>
         }
     </select>
 
     @if (_currentPart is not null)
     {
+        <p><strong>@PartNames.GetDisplayName(_currentPart.Id)</strong></p>
         <div class="grid2">
             <label>ID <input type="number" value="@_partId" @onchange="OnPartIdChanged" /></label>
             <label>Weapon DPS <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
@@ -80,7 +82,7 @@
         <h3>Abilities</h3>
         <table class="abilities">
             <thead>
-                <tr><th>#</th><th>Ability ID</th><th>Value</th></tr>
+                <tr><th>#</th><th>Ability ID</th><th>Name</th><th>Value</th></tr>
             </thead>
             <tbody>
                 @for (int i = 0; i < Part.AbilityCount; i++)
@@ -89,6 +91,7 @@
                     <tr>
                         <td>@(idx + 1)</td>
                         <td><input type="number" value="@_abilityIds[idx]" @onchange="(e) => WriteAbilityId(idx, e)" /></td>
+                        <td>@AbilityLabel(idx)</td>
                         <td><input type="number" step="0.01" value="@_abilityValues[idx]" @onchange="(e) => WriteAbilityValue(idx, e)" /></td>
                     </tr>
                 }
@@ -256,6 +259,13 @@
     {
         if (_currentPart is not null && byte.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v))
             _currentPart.Level = v;
+    }
+
+    private string AbilityLabel(int index)
+    {
+        if (!short.TryParse(_abilityIds[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) || v == 0 || v == -1)
+            return string.Empty;
+        return AbilityNames.GetName(v) ?? $"Ability {v}";
     }
 
     private void WriteAbilityId(int index, ChangeEventArgs e)

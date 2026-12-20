@@ -9,7 +9,7 @@
     <DockPanel>
         <Border DockPanel.Dock="Top" Padding="10,8" BorderThickness="0,0,0,1" BorderBrush="#33000000">
             <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button x:Name="BtnOpen" Content="Open save.bin" Click="OnOpenClick" />
+                <Button x:Name="BtnOpen" Content="Open SAVEDATA.DAT / save.bin" Click="OnOpenClick" />
                 <Button x:Name="BtnSave" Content="Save as..." Click="OnSaveClick" IsEnabled="False" />
                 <TextBlock x:Name="Status" Text="No file loaded." VerticalAlignment="Center" Foreground="Gray" />
             </StackPanel>
@@ -52,6 +52,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <TextBlock Text="Part" VerticalAlignment="Center" />
                             <ComboBox x:Name="CmbParts" Width="260" />
+                            <TextBlock x:Name="TxtPartName" VerticalAlignment="Center" FontWeight="Bold" />
                             <TextBlock x:Name="TxtPartCount" VerticalAlignment="Center" Foreground="Gray" />
                         </StackPanel>
 
@@ -76,7 +77,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Grid x:Name="AbilityGrid" ColumnDefinitions="Auto,160,20,160" />
+                        <Grid x:Name="AbilityGrid" ColumnDefinitions="Auto,120,220,20,120" />
                     </StackPanel>
                 </Expander>
 

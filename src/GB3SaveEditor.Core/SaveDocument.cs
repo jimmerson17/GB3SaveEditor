@@ -40,7 +40,7 @@ public sealed class SaveDocument
         if (fileBytes.Length < MinimumSize)
             throw new InvalidDataException(
                 $"File is too small to be a Gundam Breaker 3 save ({fileBytes.Length} bytes; expected at least {MinimumSize}). " +
-                "Make sure you selected the decrypted save.bin, not an archive.");
+                "Make sure you selected the decrypted SAVEDATA.DAT / save.bin, not an archive.");
 
         return new SaveDocument(fileBytes);
     }

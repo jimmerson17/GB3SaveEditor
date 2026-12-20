@@ -24,6 +24,7 @@ public partial class MainWindow : Window
 
     private readonly NumericUpDown[] _plasticControls = [];
     private readonly TextBox[] _abilityIdBoxes = new TextBox[Part.AbilityCount];
+    private readonly TextBlock[] _abilityNameLabels = new TextBlock[Part.AbilityCount];
     private readonly TextBox[] _abilityValueBoxes = new TextBox[Part.AbilityCount];
 
     public MainWindow()
@@ -52,7 +53,7 @@ public partial class MainWindow : Window
 
         var files = await picker.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Open save.bin",
+            Title = "Open SAVEDATA.DAT / save.bin",
             AllowMultiple = false,
             FileTypeFilter = [new FilePickerFileType("All files") { Patterns = ["*"] }],
         });
@@ -124,7 +125,7 @@ public partial class MainWindow : Window
                 _plasticControls[i].Value = _doc.GetPlastic(i);
 
             CmbParts.ItemsSource = _doc.Parts
-                .Select((p, i) => $"{p.Id} (part {i + 1})")
+                .Select((p, i) => $"{PartNames.GetDisplayName(p.Id)} (part {i + 1})")
                 .ToList();
             TxtPartCount.Text = $"{_doc.Parts.Count} parts";
 
@@ -157,7 +158,10 @@ public partial class MainWindow : Window
             {
                 _abilityIdBoxes[i].Text = part.GetAbilityId(i).ToString(CultureInfo.InvariantCulture);
                 _abilityValueBoxes[i].Text = part.GetAbilityValue(i).ToString(CultureInfo.InvariantCulture);
+                _abilityNameLabels[i].Text = AbilityLabel(part.GetAbilityId(i));
             }
+
+            TxtPartName.Text = PartNames.GetDisplayName(part.Id);
         }
         finally
         {
@@ -167,11 +171,19 @@ public partial class MainWindow : Window
 
     // ---------- control wiring ----------
 
+    private static string AbilityLabel(int abilityId)
+    {
+        if (abilityId == 0 || abilityId == -1)
+            return string.Empty;
+        return AbilityNames.GetName(abilityId) ?? $"Ability {abilityId}";
+    }
+
     private void BuildAbilityGrid()
     {
         AddCell(new TextBlock { Text = "#", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, null, null);
         AddCell(new TextBlock { Text = "Ability ID", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 1, null);
-        AddCell(new TextBlock { Text = "Value", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 3, null);
+        AddCell(new TextBlock { Text = "Name", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 2, null);
+        AddCell(new TextBlock { Text = "Value", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 4, null);
 
         for (int i = 0; i < Part.AbilityCount; i++)
         {
@@ -183,8 +195,11 @@ public partial class MainWindow : Window
             _abilityIdBoxes[i] = new TextBox { Margin = new Thickness(4) };
             AddCell(_abilityIdBoxes[i], 1, row);
 
+            _abilityNameLabels[i] = new TextBlock { Margin = new Thickness(4), VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.Gray };
+            AddCell(_abilityNameLabels[i], 2, row);
+
             _abilityValueBoxes[i] = new TextBox { Margin = new Thickness(4) };
-            AddCell(_abilityValueBoxes[i], 3, row);
+            AddCell(_abilityValueBoxes[i], 4, row);
         }
     }
 
@@ -231,7 +246,14 @@ public partial class MainWindow : Window
         for (int i = 0; i < Part.AbilityCount; i++)
         {
             int index = i;
-            HookText(_abilityIdBoxes[i], v => { if (CurrentPart is { } part && TryShort(v, out var p)) part.SetAbilityId(index, p); });
+            HookText(_abilityIdBoxes[i], v =>
+            {
+                if (CurrentPart is { } part && TryShort(v, out var p))
+                {
+                    part.SetAbilityId(index, p);
+                    _abilityNameLabels[index].Text = AbilityLabel(p);
+                }
+            });
             HookText(_abilityValueBoxes[i], v => { if (CurrentPart is { } part && TryFloat(v, out var p)) part.SetAbilityValue(index, p); });
         }
 
