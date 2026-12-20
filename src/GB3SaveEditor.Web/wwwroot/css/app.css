@@ -56,6 +56,9 @@ label.upload-btn input[type="file"] {
     pointer-events: none;
 }
 
+label.upload-btn.send { background: #16a34a; }
+label.upload-btn.send:has(input:disabled) { background: #9ca3af; cursor: default; }
+
 .grid2, .grid3 {
     display: grid;
     gap: 0.75rem;

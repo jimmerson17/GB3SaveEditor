@@ -13,9 +13,11 @@ rmdir /s /q "%PUB%\wwwroot\sample-data" 2>nul
 
 echo === upload
 ssh %HOST% "mkdir %REM%" 2>nul
+ssh %HOST% "mkdir %REM%\upload" 2>nul
 scp -q -r "%PUB%\wwwroot\." %HOST%:"E:/GB3WebInstall/site/" || exit /b 1
 scp -q "%ROOT%\build\web-deploy\Caddyfile" %HOST%:"E:/GB3WebInstall/Caddyfile" || exit /b 1
 scp -q "%ROOT%\build\web-deploy\docker-compose.yml" %HOST%:"E:/GB3WebInstall/docker-compose.yml" || exit /b 1
+scp -q "%ROOT%\build\web-deploy\upload\inbox_server.py" %HOST%:"E:/GB3WebInstall/upload/inbox_server.py" || exit /b 1
 
 echo === restart container
 ssh %HOST% "cd /d %REM% && \"C:\Program Files\Docker\Docker\resources\bin\docker.exe\" compose up -d" || exit /b 1

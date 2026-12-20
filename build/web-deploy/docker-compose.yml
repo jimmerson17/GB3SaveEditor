@@ -11,6 +11,17 @@ services:
     networks:
       - pubnet
 
+  gb3-upload:
+    image: gb3upload:local   # ubuntu:noble + python3, built once via docker commit
+    container_name: gb3-upload
+    restart: unless-stopped
+    command: ["python3", "/app/inbox_server.py"]
+    volumes:
+      - E:/GB3WebInstall/upload/inbox_server.py:/app/inbox_server.py:ro
+      - E:/GB3WebInstall/inbox:/inbox
+    networks:
+      - pubnet
+
 networks:
   pubnet:
     external: true

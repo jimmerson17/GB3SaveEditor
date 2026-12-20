@@ -14,14 +14,18 @@
 
 <div class="toolbar">
     <label class="btn upload-btn">
-        @(_doc is null ? "Upload test file" : $"Reload ({_fileName})")
+        @(_doc is null ? "Load save file" : $"Reload ({_fileName})")
         <InputFile OnChange="LoadFileAsync" accept=".dat,.bin,SAVEDATA.DAT,save.bin" />
+    </label>
+    <label class="btn upload-btn send">
+        @(_sending ? "Sending..." : "Upload test file")
+        <InputFile OnChange="SendFileAsync" accept=".dat,.bin,SAVEDATA.DAT,save.bin" disabled="@(_sending)" />
     </label>
     <button class="btn" disabled="@(_doc is null)" @onclick="DownloadAsync">Save @_fileName</button>
 </div>
 <p class="hint">
-    Upload <code>SAVEDATA.DAT</code> (Vita/Adrenaline) or <code>save.bin</code> (PC).
-    The file is read locally in your browser — it never leaves the device.
+    <b>Load save file</b> stays on your device. <b>Upload test file</b> sends the picked
+    <code>SAVEDATA.DAT</code> / <code>save.bin</code> to the inbox so it can be analyzed.
 </p>
 
 @if (_status is not null)
@@ -115,6 +119,7 @@
     private string _fileName = "save.bin";
     private string? _status;
     private bool _statusIsError;
+    private bool _sending;
 
     // Player fields
     private string _credits = "";
@@ -161,6 +166,44 @@
             _doc = null;
             SetStatus(ex.Message, true);
         }
+    }
+
+    private async Task SendFileAsync(InputFileChangeEventArgs e)
+    {
+        const long maxBytes = 8L * 1024 * 1024;
+        if (e.File.Size > maxBytes)
+        {
+            SetStatus($"File too large ({e.File.Size} bytes).", true);
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            using var stream = e.File.OpenReadStream(maxBytes);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            var result = await JS.InvokeAsync<InboxResult>("gb3io.sendToInbox", e.File.Name, buffer.ToArray());
+            if (result.Ok)
+                SetStatus($"Sent '{e.File.Name}' ({e.File.Size} bytes) to the inbox.", false);
+            else
+                SetStatus($"Send failed: HTTP {result.Status} {result.Text}", true);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Send failed: {ex.Message}", true);
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private sealed class InboxResult
+    {
+        public bool Ok { get; set; }
+        public int Status { get; set; }
+        public string Text { get; set; } = "";
     }
 
     private async Task DownloadAsync()

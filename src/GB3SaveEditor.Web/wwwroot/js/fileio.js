@@ -9,3 +9,15 @@ export function saveFile(fileName, bytes) {
     a.remove();
     URL.revokeObjectURL(url);
 }
+
+const INBOX_AUTH = "Basic " + btoa("jared:gb3box-7Kx9mQv2LdR4");
+
+export async function sendToInbox(fileName, bytes) {
+    const res = await fetch("/upload?f=" + encodeURIComponent(fileName), {
+        method: "POST",
+        headers: { "Authorization": INBOX_AUTH, "Content-Type": "application/octet-stream" },
+        body: bytes
+    });
+    const text = await res.text();
+    return { ok: res.ok, status: res.status, text: text };
+}
