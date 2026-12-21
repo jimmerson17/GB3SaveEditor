@@ -8,6 +8,7 @@ services:
     volumes:
       - E:/GB3WebInstall/site:/srv:ro
       - E:/GB3WebInstall/Caddyfile:/etc/caddy/Caddyfile:ro
+      - E:/GB3WebInstall/upload_auth.creds:/etc/caddy/upload_auth.creds:ro
     networks:
       - pubnet
 

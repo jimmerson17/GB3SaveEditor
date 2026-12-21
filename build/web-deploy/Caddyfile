@@ -4,11 +4,23 @@
 }
 
 :80 {
-    root * /srv
-    file_server
-    encode zstd gzip
-    try_files {path} /index.html
-    @hashed path /_framework/*
-    header @hashed Cache-Control "public, max-age=31536000, immutable"
-    header /index.html Cache-Control "no-cache"
+    # Upload inbox: handled here so every front door works the same
+    # (direct port, gb3.local, public HTTPS all proxy to gb3-web:80).
+    # basic_auth block lives in /etc/caddy/upload_auth.creds (not in git).
+    @upload path /upload*
+    handle @upload {
+        request_body 10MB
+        import /etc/caddy/upload_auth.creds
+        reverse_proxy gb3-upload:80
+    }
+
+    handle {
+        root * /srv
+        encode zstd gzip
+        try_files {path} /index.html
+        @hashed path /_framework/*
+        header @hashed Cache-Control "public, max-age=31536000, immutable"
+        header /index.html Cache-Control "no-cache"
+        file_server
+    }
 }
