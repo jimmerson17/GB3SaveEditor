@@ -134,6 +134,7 @@ public partial class MainWindow : Window
             CmbParts.SelectedIndex = _doc.Parts.Count > 0 ? 0 : -1;
             RefreshPartFields();
             RefreshProficiency();
+            BuildEquipped();
         }
         finally
         {
@@ -142,6 +143,62 @@ public partial class MainWindow : Window
     }
 
     private const double ProficiencyBarMax = 1650; // estimated bar maximum, measured from screenshots
+
+    private void BuildEquipped()
+    {
+        var panels = new Dictionary<string, StackPanel>
+        {
+            ["Arms"] = EquipArmsPanel,
+            ["Head"] = EquipHeadPanel,
+            ["Legs"] = EquipLegsPanel,
+            ["Body"] = EquipBodyPanel,
+            ["Backpack"] = EquipBackPanel,
+            ["Shield"] = EquipShieldPanel,
+        };
+        foreach (var panel in panels.Values)
+            panel.Children.Clear();
+        EquipMeleePanel.Children.Clear();
+        EquipLongPanel.Children.Clear();
+
+        foreach (EquippedPart slot in _doc!.GetEquippedParts())
+        {
+            StackPanel target = slot.Category switch
+            {
+                "Weapon melee 1" or "Weapon melee 2" => EquipMeleePanel,
+                _ when slot.Category.StartsWith("Weapon long-range") => EquipLongPanel,
+                _ => panels[slot.Category],
+            };
+
+            string text = slot.IsEmpty
+                ? $"{slot.Category}: (empty)"
+                : slot.Part is { } equipped
+                    ? $"{slot.Category}: {PartNames.GetDisplayName(equipped.Id)}  —  Lv {equipped.Level}, {equipped.Rarity}" +
+                      (equipped.WeaponDps > 0 ? $", DPS {equipped.WeaponDps}" : string.Empty)
+                    : $"{slot.Category}: {PartNames.GetDisplayName(slot.PartId)}  (option equipment)";
+
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+            row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+
+            if (slot.Part is { } part)
+            {
+                int index = -1;
+                for (int i = 0; i < _doc.Parts.Count; i++)
+                {
+                    if (ReferenceEquals(_doc.Parts[i], part))
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+
+                var editButton = new Button { Content = "Edit" };
+                editButton.Click += (_, _) => CmbParts.SelectedIndex = index;
+                row.Children.Add(editButton);
+            }
+
+            target.Children.Add(row);
+        }
+    }
 
     private void RefreshProficiency()
     {

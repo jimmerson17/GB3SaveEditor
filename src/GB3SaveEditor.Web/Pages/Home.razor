@@ -51,6 +51,38 @@
         }
     </div>
 
+    <h2>Equipped parts</h2>
+    <p class="hint">Your active garage build. Pick a tab, then <b>Edit this part</b> loads it into the part editor below.</p>
+    <div class="tabs">
+        @foreach (var tab in EquipTabs)
+        {
+            <button class="tab @(tab == _equipTab ? "active" : "")" @onclick="() => _equipTab = tab">@tab</button>
+        }
+    </div>
+    <div class="tab-panel">
+        @foreach (var slot in EquipSlots(_equipTab))
+        {
+            <div class="equip-card">
+                <span class="slot-label">@slot.Category</span>
+                @if (slot.IsEmpty)
+                {
+                    <em class="hint">empty</em>
+                }
+                else if (slot.Part is { } equippedPart)
+                {
+                    <strong>@PartNames.GetDisplayName(slot.PartId)</strong>
+                    <span class="sub">Lv @equippedPart.Level · @equippedPart.Rarity@(slot.Part.WeaponDps > 0 ? $" · DPS {slot.Part.WeaponDps}" : "")</span>
+                    <button class="btn small" @onclick="() => EditEquipped(equippedPart)">Edit this part</button>
+                }
+                else
+                {
+                    <strong>@PartNames.GetDisplayName(slot.PartId)</strong>
+                    <span class="hint">option equipment (stats edited per-build in game)</span>
+                }
+            </div>
+        }
+    </div>
+
     <h2>EX skill proficiency</h2>
     <p class="hint">
         Mastered: @_profMastered · In progress: @_profInProgress.Count.
@@ -198,6 +230,45 @@
     private int _profMastered;
     private List<(int Entry, int Value)> _profInProgress = [];
 
+    // Equipped parts (active garage build)
+    private static readonly string[] EquipTabs =
+        ["Arms", "Head", "Legs", "Body", "Back", "Weapon melee", "Shield", "Weapon long range"];
+
+    private static readonly Dictionary<string, string[]> EquipTabCategories = new()
+    {
+        ["Arms"] = ["Arms"],
+        ["Head"] = ["Head"],
+        ["Legs"] = ["Legs"],
+        ["Body"] = ["Body"],
+        ["Back"] = ["Backpack"],
+        ["Weapon melee"] = ["Weapon melee 1", "Weapon melee 2"],
+        ["Shield"] = ["Shield"],
+        ["Weapon long range"] = ["Weapon long-range 1", "Weapon long-range 2", "Weapon long-range 3", "Weapon long-range 4"],
+    };
+
+    private string _equipTab = EquipTabs[0];
+    private IReadOnlyList<EquippedPart> _equip = [];
+
+    private IEnumerable<EquippedPart> EquipSlots(string tab) =>
+        _equip.Where(s => EquipTabCategories[tab].Contains(s.Category));
+
+    private void EditEquipped(Part part)
+    {
+        if (_doc is null)
+            return;
+
+        for (int i = 0; i < _doc.Parts.Count; i++)
+        {
+            if (ReferenceEquals(_doc.Parts[i], part))
+            {
+                _partIndex = i;
+                RefreshPartFields();
+                SetStatus($"Editing '{PartNames.GetDisplayName(part.Id)}' (part {i + 1}) — use the part editor below.", false);
+                return;
+            }
+        }
+    }
+
     private void RefreshProficiency()
     {
         _profMastered = 0;
@@ -314,6 +385,7 @@
         _partIndex = _doc.Parts.Count > 0 ? 0 : -1;
         RefreshPartFields();
         RefreshProficiency();
+        _equip = _doc.GetEquippedParts();
     }
 
     private void RefreshPartFields()

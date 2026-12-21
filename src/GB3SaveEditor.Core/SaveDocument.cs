@@ -23,6 +23,15 @@ public sealed class SaveDocument
     public const long ProficiencyOffset = 0x1D128;
     public const int ProficiencyCount = 60;
 
+    public const long BuildOffset = 0x196CC; // active garage build: 5 body slots @0x74, then 7 weapon slots @0x80 at +0x244
+    private const long WeaponSlotOffset = BuildOffset + 0x244;
+    private static readonly string[] BodySlotCategories = { "Head", "Body", "Arms", "Legs", "Backpack" };
+    private static readonly string[] WeaponSlotCategories =
+    {
+        "Weapon melee 1", "Weapon melee 2", "Shield",
+        "Weapon long-range 1", "Weapon long-range 2", "Weapon long-range 3", "Weapon long-range 4"
+    };
+
     public const int PlasticCount = 6;
     public const int RankCap = 999;
 
@@ -54,6 +63,38 @@ public sealed class SaveDocument
     }
 
     public IReadOnlyList<Part> Parts { get; }
+
+    /// <summary>
+    /// The player's currently active garage build: 5 body slots (head, body, arms,
+    /// legs, backpack) followed by 7 weapon slots (2 melee, shield, 4 long-range).
+    /// </summary>
+    public IReadOnlyList<EquippedPart> GetEquippedParts()
+    {
+        var slots = new List<EquippedPart>(12);
+        for (int i = 0; i < BodySlotCategories.Length; i++)
+            slots.Add(ReadBuildSlot(BuildOffset + i * 0x74, BodySlotCategories[i]));
+        for (int i = 0; i < WeaponSlotCategories.Length; i++)
+            slots.Add(ReadBuildSlot(WeaponSlotOffset + i * 0x80, WeaponSlotCategories[i]));
+        return slots;
+    }
+
+    private EquippedPart ReadBuildSlot(long offset, string category)
+    {
+        int id = ReadInt32(offset);
+        short key = (short)ReadInt16(offset + 4);
+        Part? part = id > 0 ? FindPartByIdAndKey(id, key) : null;
+        return new EquippedPart(category, id, key, part);
+    }
+
+    private Part? FindPartByIdAndKey(int id, short key)
+    {
+        foreach (Part p in Parts)
+        {
+            if (p.Id == id && p.Slot == key)
+                return p;
+        }
+        return null;
+    }
 
     public int Credits
     {
@@ -124,6 +165,8 @@ public sealed class SaveDocument
     }
 
     private int ReadInt32(long offset) => BitConverter.ToInt32(_data, (int)offset);
+
+    private short ReadInt16(long offset) => BitConverter.ToInt16(_data, (int)offset);
 
     private void WriteInt32(long offset, int value)
     {

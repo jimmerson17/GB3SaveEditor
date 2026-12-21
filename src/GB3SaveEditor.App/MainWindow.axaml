@@ -47,6 +47,19 @@
                     </Grid>
                 </Expander>
 
+                <Expander Header="Currently equipped" IsExpanded="True">
+                    <TabControl Margin="6" MinHeight="180">
+                        <TabItem Header="Arms"><StackPanel x:Name="EquipArmsPanel" Spacing="4" Margin="4" /></TabItem>
+                        <TabItem Header="Head"><StackPanel x:Name="EquipHeadPanel" Spacing="4" Margin="4" /></TabItem>
+                        <TabItem Header="Legs"><StackPanel x:Name="EquipLegsPanel" Spacing="4" Margin="4" /></TabItem>
+                        <TabItem Header="Body"><StackPanel x:Name="EquipBodyPanel" Spacing="4" Margin="4" /></TabItem>
+                        <TabItem Header="Back"><StackPanel x:Name="EquipBackPanel" Spacing="4" Margin="4" /></TabItem>
+                        <TabItem Header="Weapon melee"><StackPanel x:Name="EquipMeleePanel" Spacing="4" Margin="4" /></TabItem>
+                        <TabItem Header="Shield"><StackPanel x:Name="EquipShieldPanel" Spacing="4" Margin="4" /></TabItem>
+                        <TabItem Header="Weapon long range"><StackPanel x:Name="EquipLongPanel" Spacing="4" Margin="4" /></TabItem>
+                    </TabControl>
+                </Expander>
+
                 <Expander Header="EX skill proficiency" IsExpanded="False">
                     <StackPanel Spacing="8" Margin="6">
                         <TextBlock x:Name="TxtProfSummary" Foreground="Gray" />

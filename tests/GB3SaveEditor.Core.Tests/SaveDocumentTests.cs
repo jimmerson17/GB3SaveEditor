@@ -96,6 +96,79 @@ public class SaveDocumentTests
         Assert.Equal(PartCount, reloaded.Parts.Count);
     }
 
+    private static SaveDocument MakeDocWithBuild()
+    {
+        var bytes = new byte[(int)SaveDocument.MinimumSize + 0x244 + 7 * 0x80];
+        // parts array at PartsOffset: equip target is the SECOND Heat Shotel (Slot 804)
+        int po = (int)SaveDocument.PartsOffset;
+        void WritePart(int index, int id, short slot, byte level)
+        {
+            int o = po + index * Part.Size;
+            BitConverter.GetBytes(id).CopyTo(bytes, o);
+            BitConverter.GetBytes(slot).CopyTo(bytes, o + 6);
+            bytes[o + 12] = level;
+        }
+        WritePart(0, 112040, 16, 5);   // head
+        WritePart(1, 11202, 788, 1);   // heat shotel copy #1
+        WritePart(2, 11202, 804, 9);   // heat shotel copy #2 (equipped)
+        // option part (not in parts array): long-range slot
+        void WriteSlot(long off, int id, short key)
+        {
+            BitConverter.GetBytes(id).CopyTo(bytes, (int)off);
+            BitConverter.GetBytes(key).CopyTo(bytes, (int)off + 4);
+        }
+        long b = SaveDocument.BuildOffset;
+        WriteSlot(b + 0 * 0x74, 112040, 16);
+        WriteSlot(b + 1 * 0x74, 100121, 179);   // body: owned id absent from parts array
+        WriteSlot(b + 2 * 0x74, -1, -1);        // arms: empty
+        WriteSlot(b + 3 * 0x74, 114084, 256);
+        WriteSlot(b + 4 * 0x74, 111105, 359);
+        long w = b + 0x244;
+        WriteSlot(w + 0 * 0x80, 10502, 166);
+        WriteSlot(w + 1 * 0x80, 11202, 804);    // equipped heat shotel
+        WriteSlot(w + 2 * 0x80, 12111, 898);
+        WriteSlot(w + 3 * 0x80, 13016, 55);     // option part, not in parts array
+        for (int i = 4; i < 7; i++) WriteSlot(w + i * 0x80, -1, -1);
+        return SaveDocument.Load(bytes);
+    }
+
+    [Fact]
+    public void Equipped_ResolvesExactPartInstanceAmongDuplicates()
+    {
+        var doc = MakeDocWithBuild();
+        var slots = doc.GetEquippedParts();
+        Assert.Equal(12, slots.Count);
+
+        var head = slots[0];
+        Assert.Equal("Head", head.Category);
+        Assert.Equal(112040, head.PartId);
+        Assert.NotNull(head.Part);
+        Assert.Equal((byte)5, head.Part!.Level);
+
+        var melee2 = slots[6];
+        Assert.Equal("Weapon melee 2", melee2.Category);
+        Assert.Equal(11202, melee2.PartId);
+        Assert.Equal((short)804, melee2.SlotKey);
+        Assert.NotNull(melee2.Part);
+        Assert.Equal((short)804, melee2.Part!.Slot);
+        Assert.Equal((byte)9, melee2.Part.Level);
+    }
+
+    [Fact]
+    public void Equipped_HandlesEmptyAndUnresolvedSlots()
+    {
+        var doc = MakeDocWithBuild();
+        var slots = doc.GetEquippedParts();
+        Assert.True(slots[2].IsEmpty);              // arms: id -1
+        Assert.True(slots[1].Part is null);         // body: id not owned
+        Assert.Equal((short)179, slots[1].SlotKey);
+        Assert.True(slots[8].Part is null);        // long-range option part not in parts array
+        Assert.False(slots[8].IsEmpty);
+        Assert.Equal("Weapon long-range 1", slots[8].Category);
+        Assert.Equal("Weapon long-range 4", slots[12 - 1].Category);
+        Assert.True(slots[11].IsEmpty);
+    }
+
     [Fact]
     public void Rank_IsClampedToCap()
     {
