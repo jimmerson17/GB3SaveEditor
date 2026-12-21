@@ -82,6 +82,9 @@ select { max-width: 320px; }
 table.abilities { border-collapse: collapse; margin-top: 0.5rem; }
 table.abilities th, table.abilities td { border: 1px solid #ddd; padding: 0.35rem 0.6rem; text-align: left; }
 table.abilities input { width: 8rem; }
+table.abilities input.ability-pick { width: 14rem; }
+table.abilities input[type="number"] { width: 6rem; }
+table.abilities button.small { min-height: 2rem; padding: 0.2rem 0.6rem; }
 
 p.ok { color: #15803d; }
 p.error { color: #b91c1c; }

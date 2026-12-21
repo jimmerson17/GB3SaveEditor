@@ -33,6 +33,26 @@ public class AbilityNamesTests
     }
 
     [Fact]
+    public void FindId_ExactName_ReturnsAbilityId()
+    {
+        Assert.Equal(1006, AbilityNames.FindId("Saber DPS"));
+    }
+
+    [Fact]
+    public void FindId_IgnoresCaseAndWhitespace()
+    {
+        Assert.Equal(1006, AbilityNames.FindId("  saber dps  "));
+    }
+
+    [Fact]
+    public void FindId_UnknownOrBlankName_ReturnsNull()
+    {
+        Assert.Null(AbilityNames.FindId("definitely not a real skill"));
+        Assert.Null(AbilityNames.FindId("   "));
+        Assert.Null(AbilityNames.FindId(null));
+    }
+
+    [Fact]
     public void Table_HasManyEntries()
     {
         Assert.True(AbilityNames.All.Count > 300);

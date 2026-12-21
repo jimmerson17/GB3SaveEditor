@@ -90,10 +90,14 @@
             <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _partRarity)">Apply rarity to all parts</button>
         </p>
 
-        <h3>Abilities</h3>
+        <h3>Skills on this part</h3>
+        <p class="hint">
+            Type a skill name in the first box to search, or enter a numeric ID directly.
+            Empty slots use ID <code>-1</code>. Adjust the value to tune strength.
+        </p>
         <table class="abilities">
             <thead>
-                <tr><th>#</th><th>Ability ID</th><th>Name</th><th>Value</th></tr>
+                <tr><th>#</th><th>Search skill name</th><th>ID</th><th>Name</th><th>Value</th><th></th></tr>
             </thead>
             <tbody>
                 @for (int i = 0; i < Part.AbilityCount; i++)
@@ -101,13 +105,22 @@
                     var idx = i;
                     <tr>
                         <td>@(idx + 1)</td>
+                        <td><input list="ability-list" class="ability-pick" value="@_abilitySearch[idx]"
+                                    placeholder="search…" @onchange="(e) => PickAbility(idx, e)" /></td>
                         <td><input type="number" value="@_abilityIds[idx]" @onchange="(e) => WriteAbilityId(idx, e)" /></td>
                         <td>@AbilityLabel(idx)</td>
                         <td><input type="number" step="0.01" value="@_abilityValues[idx]" @onchange="(e) => WriteAbilityValue(idx, e)" /></td>
+                        <td><button class="btn small" @onclick="() => ClearAbility(idx)">clear</button></td>
                     </tr>
                 }
             </tbody>
         </table>
+        <datalist id="ability-list">
+            @foreach (var entry in AbilityNames.All.OrderBy(kv => kv.Key))
+            {
+                <option value="@entry.Value">@($"{entry.Value} ({entry.Key})")</option>
+            }
+        </datalist>
     }
 }
 
@@ -140,6 +153,7 @@
     private PartRarity _partRarity;
     private string[] _abilityIds = Enumerable.Repeat("0", Part.AbilityCount).ToArray();
     private string[] _abilityValues = Enumerable.Repeat("0", Part.AbilityCount).ToArray();
+    private string[] _abilitySearch = Enumerable.Repeat("", Part.AbilityCount).ToArray();
 
     private async Task LoadFileAsync(InputFileChangeEventArgs e)
     {
@@ -249,6 +263,9 @@
         _abilityValues = Enumerable.Range(0, Part.AbilityCount)
             .Select(i => part.GetAbilityValue(i).ToString(CultureInfo.InvariantCulture))
             .ToArray();
+        _abilitySearch = Enumerable.Range(0, Part.AbilityCount)
+            .Select(i => AbilityNames.GetName(part.GetAbilityId(i)) ?? "")
+            .ToArray();
     }
 
     private void SelectPart(ChangeEventArgs e)
@@ -324,7 +341,46 @@
         {
             _currentPart.SetAbilityId(index, v);
             _abilityIds[index] = v.ToString(CultureInfo.InvariantCulture);
+            _abilitySearch[index] = AbilityNames.GetName(v) ?? "";
         }
+    }
+
+    private void PickAbility(int index, ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString() ?? "";
+        var part = _currentPart;
+        if (part is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            ClearAbility(index);
+            return;
+        }
+
+        var id = AbilityNames.FindId(text);
+        if (id is null)
+        {
+            SetStatus($"No skill named '{text}'. Pick one from the suggestions or enter a numeric ID.", true);
+            _abilitySearch[index] = AbilityNames.GetName(part.GetAbilityId(index)) ?? "";
+            return;
+        }
+
+        part.SetAbilityId(index, (short)id.Value);
+        _abilityIds[index] = id.Value.ToString(CultureInfo.InvariantCulture);
+        _abilitySearch[index] = AbilityNames.GetDisplayName(id.Value);
+        SetStatus($"Slot {index + 1}: {AbilityNames.GetDisplayName(id.Value)} set. Tune the value, then Save.", false);
+    }
+
+    private void ClearAbility(int index)
+    {
+        if (_currentPart is not { } part)
+            return;
+
+        part.SetAbilityId(index, -1);
+        _abilityIds[index] = "-1";
+        _abilitySearch[index] = "";
+        SetStatus($"Slot {index + 1} cleared (empty).", false);
     }
 
     private void WriteAbilityValue(int index, ChangeEventArgs e)

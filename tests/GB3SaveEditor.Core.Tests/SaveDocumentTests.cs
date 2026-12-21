@@ -80,6 +80,8 @@ public class SaveDocumentTests
         save.Parts[0].Level = 30;
         save.Parts[0].Label = PartLabel.Blue;
         save.Parts[2].SetAbilityValue(9, 12.75f);
+        save.Parts[2].SetAbilityId(9, 1006);
+        save.Parts[1].SetAbilityId(0, -1); // cleared skill slot must round-trip as -1
 
         var reloaded = SaveDocument.Load(save.ToFileBytes());
 
@@ -89,6 +91,8 @@ public class SaveDocumentTests
         Assert.Equal(30, reloaded.Parts[0].Level);
         Assert.Equal(PartLabel.Blue, reloaded.Parts[0].Label);
         Assert.Equal(12.75f, reloaded.Parts[2].GetAbilityValue(9));
+        Assert.Equal((short)1006, reloaded.Parts[2].GetAbilityId(9));
+        Assert.Equal((short)-1, reloaded.Parts[1].GetAbilityId(0));
         Assert.Equal(PartCount, reloaded.Parts.Count);
     }
 

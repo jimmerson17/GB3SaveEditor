@@ -20,4 +20,27 @@ public static class AbilityNames
     {
         return GetName(abilityId) ?? $"Ability {abilityId}";
     }
+
+    /// <summary>
+    /// Reverse lookup: lowest ability ID whose name matches case-insensitively
+    /// (whitespace trimmed). Null when nothing matches or the ID does not fit
+    /// the save's int16 ability field.
+    /// </summary>
+    public static int? FindId(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+
+        var trimmed = name.Trim();
+        int? best = null;
+        foreach (var entry in AbilityNamesData.Names)
+        {
+            if (entry.Key <= short.MaxValue &&
+                string.Equals(entry.Value, trimmed, System.StringComparison.OrdinalIgnoreCase) &&
+                (best is null || entry.Key < best.Value))
+                best = entry.Key;
+        }
+
+        return best;
+    }
 }
