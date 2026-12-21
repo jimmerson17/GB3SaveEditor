@@ -15,6 +15,14 @@ public sealed class SaveDocument
     public const long PlasticOffset = 0xC93FC;    // 6 x int16
     public const long PartsOffset = 0x1D25C;      // part records, terminated by Id == 0
 
+    /// <summary>
+    /// EX-action / weapon skill proficiency table: 60 x int32.
+    /// 0 = unused slot, -1 = mastered, anything above 0 = accumulated proficiency
+    /// (bar fills against a shared maximum of roughly 1650).
+    /// </summary>
+    public const long ProficiencyOffset = 0x1D128;
+    public const int ProficiencyCount = 60;
+
     public const int PlasticCount = 6;
     public const int RankCap = 999;
 
@@ -81,6 +89,22 @@ public sealed class SaveDocument
             _data[PlasticOffset + index * 2 + i] = c[i];
     }
 
+    /// <summary>Raw proficiency entry; -1 means mastered, 0 means unused.</summary>
+    public int GetProficiency(int index)
+    {
+        CheckProficiencyIndex(index);
+        return ReadInt32(ProficiencyOffset + index * 4);
+    }
+
+    public void SetProficiency(int index, int value)
+    {
+        CheckProficiencyIndex(index);
+        WriteInt32(ProficiencyOffset + index * 4, value);
+    }
+
+    /// <summary>Marks the proficiency slot mastered by writing the game's -1 sentinel.</summary>
+    public void MarkProficiencyMastered(int index) => SetProficiency(index, -1);
+
     /// <summary>
     /// Produces the edited save file. All part edits are already reflected in the
     /// buffer, so this is simply a copy of the original bytes.
@@ -91,6 +115,12 @@ public sealed class SaveDocument
     {
         if (index < 0 || index >= PlasticCount)
             throw new ArgumentOutOfRangeException(nameof(index), $"Plastic index must be between 0 and {PlasticCount - 1}.");
+    }
+
+    private static void CheckProficiencyIndex(int index)
+    {
+        if (index < 0 || index >= ProficiencyCount)
+            throw new ArgumentOutOfRangeException(nameof(index), $"Proficiency index must be between 0 and {ProficiencyCount - 1}.");
     }
 
     private int ReadInt32(long offset) => BitConverter.ToInt32(_data, (int)offset);

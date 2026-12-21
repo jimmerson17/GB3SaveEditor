@@ -51,6 +51,31 @@
         }
     </div>
 
+    <h2>EX skill proficiency</h2>
+    <p class="hint">
+        Mastered: @_profMastered · In progress: @_profInProgress.Count.
+        Match a bar percentage to the bars you see in-game to identify a skill, then mark it mastered
+        (bar max is an estimate of ~1650).
+    </p>
+    <table class="abilities">
+        <thead><tr><th>Skill entry</th><th>Bar</th><th>Proficiency</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var (entry, value) in _profInProgress)
+            {
+                var percent = (int)Math.Round(100.0 * value / ProficiencyBarMax);
+                <tr>
+                    <td>#@(entry + 1)</td>
+                    <td>
+                        <div class="pbar"><div class="fill" style="width:@percent%"></div></div>
+                        <span class="pct">~@percent%</span>
+                    </td>
+                    <td>@value</td>
+                    <td><button class="btn small" @onclick="() => MarkMastered(entry, value)">mark mastered</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
     <h2>Parts (@_doc.Parts.Count total)</h2>
     <select value="@_partIndex" @onchange="SelectPart">
         @for (int i = 0; i < _doc.Parts.Count; i++)
@@ -169,6 +194,37 @@
     private string[] _abilitySearch = Enumerable.Repeat("", Part.AbilityCount).ToArray();
     private bool _showIds;
 
+    private const double ProficiencyBarMax = 1650; // estimated bar maximum, measured from screenshots
+    private int _profMastered;
+    private List<(int Entry, int Value)> _profInProgress = [];
+
+    private void RefreshProficiency()
+    {
+        _profMastered = 0;
+        _profInProgress = [];
+        if (_doc is null)
+            return;
+
+        for (int i = 0; i < SaveDocument.ProficiencyCount; i++)
+        {
+            int value = _doc.GetProficiency(i);
+            if (value == -1)
+                _profMastered++;
+            else if (value > 0)
+                _profInProgress.Add((i, value));
+        }
+    }
+
+    private void MarkMastered(int entry, int previousValue)
+    {
+        if (_doc is null)
+            return;
+
+        _doc.MarkProficiencyMastered(entry);
+        RefreshProficiency();
+        SetStatus($"Marked skill #{entry + 1} (was {previousValue}) as mastered. Tune the value, then Save.", false);
+    }
+
     private async Task LoadFileAsync(InputFileChangeEventArgs e)
     {
         const long maxBytes = 64L * 1024 * 1024;
@@ -257,6 +313,7 @@
 
         _partIndex = _doc.Parts.Count > 0 ? 0 : -1;
         RefreshPartFields();
+        RefreshProficiency();
     }
 
     private void RefreshPartFields()

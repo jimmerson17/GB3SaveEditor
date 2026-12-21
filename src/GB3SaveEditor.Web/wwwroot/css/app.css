@@ -87,6 +87,9 @@ table.abilities input[type="number"] { width: 6rem; }
 table.abilities button.small { min-height: 2rem; padding: 0.2rem 0.6rem; }
 label.toggle-ids { margin-left: 1rem; user-select: none; }
 label.toggle-ids input { margin-right: 0.35rem; }
+.pbar { display: inline-block; width: 120px; height: 12px; background: #e5e7eb; border-radius: 6px; overflow: hidden; vertical-align: middle; }
+.pbar .fill { height: 100%; background: #2563eb; border-radius: 6px; }
+span.pct { margin-left: 0.5rem; color: #444; }
 
 p.ok { color: #15803d; }
 p.error { color: #b91c1c; }

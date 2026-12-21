@@ -136,4 +136,45 @@ public class SaveDocumentTests
 
         Assert.Single(save.Parts);
     }
+
+    [Fact]
+    public void Proficiency_ValuesRoundTrip()
+    {
+        var save = SaveDocument.Load(MakeSave());
+
+        save.SetProficiency(0, 654);   // in-progress value (Quad Slicer-like)
+        save.SetProficiency(5, -1);    // mastered sentinel
+        save.SetProficiency(SaveDocument.ProficiencyCount - 1, 123);
+
+        var reloaded = SaveDocument.Load(save.ToFileBytes());
+
+        Assert.Equal(654, reloaded.GetProficiency(0));
+        Assert.Equal(-1, reloaded.GetProficiency(5));
+        Assert.Equal(123, reloaded.GetProficiency(SaveDocument.ProficiencyCount - 1));
+        Assert.Equal(0, reloaded.GetProficiency(30)); // untouched entries stay 0
+    }
+
+    [Fact]
+    public void MarkProficiencyMastered_WritesMinusOneSentinel()
+    {
+        var save = SaveDocument.Load(MakeSave());
+        save.SetProficiency(2, 1326);
+
+        save.MarkProficiencyMastered(2);
+        Assert.Equal(-1, save.GetProficiency(2));
+
+        Assert.Equal(-1, SaveDocument.Load(save.ToFileBytes()).GetProficiency(2));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(60)]
+    [InlineData(int.MaxValue)]
+    public void Proficiency_IndexOutOfRange_Throws(int index)
+    {
+        var save = SaveDocument.Load(MakeSave());
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => save.GetProficiency(index));
+        Assert.Throws<ArgumentOutOfRangeException>(() => save.SetProficiency(index, 1));
+    }
 }

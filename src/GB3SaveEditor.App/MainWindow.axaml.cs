@@ -133,10 +133,83 @@ public partial class MainWindow : Window
 
             CmbParts.SelectedIndex = _doc.Parts.Count > 0 ? 0 : -1;
             RefreshPartFields();
+            RefreshProficiency();
         }
         finally
         {
             _suppress = false;
+        }
+    }
+
+    private const double ProficiencyBarMax = 1650; // estimated bar maximum, measured from screenshots
+
+    private void RefreshProficiency()
+    {
+        ProficiencyRows.Children.Clear();
+        if (_doc is null)
+        {
+            TxtProfSummary.Text = "No file loaded.";
+            return;
+        }
+
+        var inProgress = new List<(int Index, int Value)>();
+        int mastered = 0;
+        for (int i = 0; i < SaveDocument.ProficiencyCount; i++)
+        {
+            int value = _doc.GetProficiency(i);
+            if (value == -1)
+                mastered++;
+            else if (value > 0)
+                inProgress.Add((i, value));
+        }
+
+        TxtProfSummary.Text = $"Mastered: {mastered}    In progress: {inProgress.Count}";
+
+        foreach ((int index, int value) in inProgress)
+        {
+            int entry = index;
+            int capturedValue = value;
+            int percent = (int)Math.Round(100.0 * value / ProficiencyBarMax);
+
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("110,180,150,Auto") };
+
+            var label = new TextBlock { Text = $"Skill #{entry + 1}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            Grid.SetColumn(label, 0);
+
+            var bar = new ProgressBar
+            {
+                Value = 100.0 * value / ProficiencyBarMax,
+                Maximum = 100,
+                Width = 170,
+                Height = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(bar, 1);
+
+            var readout = new TextBlock
+            {
+                Text = $"{value} (~{percent}% full)",
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(10, 0, 10, 0),
+            };
+            Grid.SetColumn(readout, 2);
+
+            var button = new Button { Content = "Mark mastered", Padding = new Thickness(8, 2) };
+            button.Click += (_, _) =>
+            {
+                if (_doc is null)
+                    return;
+                _doc.MarkProficiencyMastered(entry);
+                RefreshProficiency();
+                SetStatus($"Marked skill #{entry + 1} (was {capturedValue}, ~{percent}%) as mastered. Save as... to write it out.", false);
+            };
+            Grid.SetColumn(button, 3);
+
+            row.Children.Add(label);
+            row.Children.Add(bar);
+            row.Children.Add(readout);
+            row.Children.Add(button);
+            ProficiencyRows.Children.Add(row);
         }
     }
 
