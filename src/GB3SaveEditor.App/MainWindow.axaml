@@ -57,8 +57,8 @@
                         </StackPanel>
 
                         <Grid ColumnDefinitions="Auto,150,20,Auto,150,20,Auto,150" RowDefinitions="Auto,Auto,Auto,Auto">
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="ID" VerticalAlignment="Center" Margin="0,4,8,4" />
-                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtPartId" Margin="0,4" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" x:Name="LblPartId" Text="ID" VerticalAlignment="Center" Margin="0,4,8,4" IsVisible="False" />
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtPartId" Margin="0,4" IsVisible="False" />
                             <TextBlock Grid.Row="0" Grid.Column="3" Text="Weapon DPS" VerticalAlignment="Center" Margin="0,4,8,4" />
                             <TextBox Grid.Row="0" Grid.Column="4" x:Name="TxtPartDps" Margin="0,4" />
                             <TextBlock Grid.Row="0" Grid.Column="6" Text="Slot" VerticalAlignment="Center" Margin="0,4,8,4" />
@@ -75,9 +75,11 @@
                                 <Button x:Name="BtnApplyLevel" Content="Apply level to all parts" Click="OnApplyLevelClick" />
                                 <Button x:Name="BtnApplyRarity" Content="Apply rarity to all parts" Click="OnApplyRarityClick" />
                             </StackPanel>
+
+                            <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="8" x:Name="ChkShowIds" Content="Show numeric IDs (advanced)" Margin="0,6" />
                         </Grid>
 
-                        <Grid x:Name="AbilityGrid" ColumnDefinitions="Auto,120,220,20,120" />
+                        <Grid x:Name="AbilityGrid" ColumnDefinitions="Auto,320,90,Auto,10,90" />
                     </StackPanel>
                 </Expander>
 

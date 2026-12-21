@@ -85,6 +85,8 @@ table.abilities input { width: 8rem; }
 table.abilities input.ability-pick { width: 14rem; }
 table.abilities input[type="number"] { width: 6rem; }
 table.abilities button.small { min-height: 2rem; padding: 0.2rem 0.6rem; }
+label.toggle-ids { margin-left: 1rem; user-select: none; }
+label.toggle-ids input { margin-right: 0.35rem; }
 
 p.ok { color: #15803d; }
 p.error { color: #b91c1c; }

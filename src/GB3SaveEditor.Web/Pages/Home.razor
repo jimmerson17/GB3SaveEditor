@@ -63,7 +63,10 @@
     {
         <p><strong>@PartNames.GetDisplayName(_currentPart.Id)</strong></p>
         <div class="grid2">
-            <label>ID <input type="number" value="@_partId" @onchange="OnPartIdChanged" /></label>
+            @if (_showIds)
+            {
+                <label>ID <input type="number" value="@_partId" @onchange="OnPartIdChanged" /></label>
+            }
             <label>Weapon DPS <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
             <label>Slot <input type="number" value="@_partSlot" @onchange="OnPartSlotChanged" /></label>
             <label>Label
@@ -88,16 +91,24 @@
         <p>
             <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = _currentPart!.Level)">Apply level to all parts</button>
             <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _partRarity)">Apply rarity to all parts</button>
+            <label class="toggle-ids"><input type="checkbox" @bind="_showIds" /> Show numeric IDs (advanced)</label>
         </p>
 
         <h3>Skills on this part</h3>
         <p class="hint">
-            Type a skill name in the first box to search, or enter a numeric ID directly.
-            Empty slots use ID <code>-1</code>. Adjust the value to tune strength.
+            Type a skill name to search and pick from the suggestions. Empty slots use <code>clear</code>.
+            Adjust the value to tune strength.
         </p>
         <table class="abilities">
             <thead>
-                <tr><th>#</th><th>Search skill name</th><th>ID</th><th>Name</th><th>Value</th><th></th></tr>
+                <tr>
+                    <th>#</th><th>Skill</th><th>Value</th>
+                    @if (_showIds)
+                    {
+                        <th>ID</th>
+                    }
+                    <th></th>
+                </tr>
             </thead>
             <tbody>
                 @for (int i = 0; i < Part.AbilityCount; i++)
@@ -107,9 +118,11 @@
                         <td>@(idx + 1)</td>
                         <td><input list="ability-list" class="ability-pick" value="@_abilitySearch[idx]"
                                     placeholder="search…" @onchange="(e) => PickAbility(idx, e)" /></td>
-                        <td><input type="number" value="@_abilityIds[idx]" @onchange="(e) => WriteAbilityId(idx, e)" /></td>
-                        <td>@AbilityLabel(idx)</td>
                         <td><input type="number" step="0.01" value="@_abilityValues[idx]" @onchange="(e) => WriteAbilityValue(idx, e)" /></td>
+                        @if (_showIds)
+                        {
+                            <td><input type="number" value="@_abilityIds[idx]" @onchange="(e) => WriteAbilityId(idx, e)" /></td>
+                        }
                         <td><button class="btn small" @onclick="() => ClearAbility(idx)">clear</button></td>
                     </tr>
                 }
@@ -154,6 +167,7 @@
     private string[] _abilityIds = Enumerable.Repeat("0", Part.AbilityCount).ToArray();
     private string[] _abilityValues = Enumerable.Repeat("0", Part.AbilityCount).ToArray();
     private string[] _abilitySearch = Enumerable.Repeat("", Part.AbilityCount).ToArray();
+    private bool _showIds;
 
     private async Task LoadFileAsync(InputFileChangeEventArgs e)
     {
@@ -264,7 +278,7 @@
             .Select(i => part.GetAbilityValue(i).ToString(CultureInfo.InvariantCulture))
             .ToArray();
         _abilitySearch = Enumerable.Range(0, Part.AbilityCount)
-            .Select(i => AbilityNames.GetName(part.GetAbilityId(i)) ?? "")
+            .Select(i => SkillText(part.GetAbilityId(i)))
             .ToArray();
     }
 
@@ -328,11 +342,11 @@
             _currentPart.Level = v;
     }
 
-    private string AbilityLabel(int index)
+    private static string SkillText(int abilityId)
     {
-        if (!short.TryParse(_abilityIds[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) || v == 0 || v == -1)
+        if (abilityId == 0 || abilityId == -1)
             return string.Empty;
-        return AbilityNames.GetName(v) ?? $"Ability {v}";
+        return AbilityNames.GetName(abilityId) ?? $"Ability {abilityId}";
     }
 
     private void WriteAbilityId(int index, ChangeEventArgs e)
@@ -341,7 +355,7 @@
         {
             _currentPart.SetAbilityId(index, v);
             _abilityIds[index] = v.ToString(CultureInfo.InvariantCulture);
-            _abilitySearch[index] = AbilityNames.GetName(v) ?? "";
+            _abilitySearch[index] = SkillText(v);
         }
     }
 
@@ -361,8 +375,8 @@
         var id = AbilityNames.FindId(text);
         if (id is null)
         {
-            SetStatus($"No skill named '{text}'. Pick one from the suggestions or enter a numeric ID.", true);
-            _abilitySearch[index] = AbilityNames.GetName(part.GetAbilityId(index)) ?? "";
+            SetStatus($"No skill named '{text}'. Pick one from the suggestions, or enable 'Show numeric IDs'.", true);
+            _abilitySearch[index] = SkillText(part.GetAbilityId(index));
             return;
         }
 

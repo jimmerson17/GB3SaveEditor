@@ -23,9 +23,11 @@ public partial class MainWindow : Window
     private bool _suppress; // ignore control changes while refreshing from the model
 
     private readonly NumericUpDown[] _plasticControls = [];
+    private readonly AutoCompleteBox[] _abilityPicks = new AutoCompleteBox[Part.AbilityCount];
     private readonly TextBox[] _abilityIdBoxes = new TextBox[Part.AbilityCount];
-    private readonly TextBlock[] _abilityNameLabels = new TextBlock[Part.AbilityCount];
+    private readonly Button[] _abilityClearButtons = new Button[Part.AbilityCount];
     private readonly TextBox[] _abilityValueBoxes = new TextBox[Part.AbilityCount];
+    private TextBlock _abilityIdHeader = new();
 
     public MainWindow()
     {
@@ -156,9 +158,10 @@ public partial class MainWindow : Window
 
             for (int i = 0; i < Part.AbilityCount; i++)
             {
+                _abilityPicks[i].SelectedItem = null;
+                _abilityPicks[i].Text = AbilitySkillText(part.GetAbilityId(i));
                 _abilityIdBoxes[i].Text = part.GetAbilityId(i).ToString(CultureInfo.InvariantCulture);
                 _abilityValueBoxes[i].Text = part.GetAbilityValue(i).ToString(CultureInfo.InvariantCulture);
-                _abilityNameLabels[i].Text = AbilityLabel(part.GetAbilityId(i));
             }
 
             TxtPartName.Text = PartNames.GetDisplayName(part.Id);
@@ -171,7 +174,7 @@ public partial class MainWindow : Window
 
     // ---------- control wiring ----------
 
-    private static string AbilityLabel(int abilityId)
+    private static string AbilitySkillText(int abilityId)
     {
         if (abilityId == 0 || abilityId == -1)
             return string.Empty;
@@ -180,26 +183,39 @@ public partial class MainWindow : Window
 
     private void BuildAbilityGrid()
     {
-        AddCell(new TextBlock { Text = "#", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, null, null);
-        AddCell(new TextBlock { Text = "Ability ID", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 1, null);
-        AddCell(new TextBlock { Text = "Name", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 2, null);
-        AddCell(new TextBlock { Text = "Value", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 4, null);
+        AddCell(new TextBlock { Text = "#", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 0, null);
+        AddCell(new TextBlock { Text = "Skill", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 1, null);
+        AddCell(new TextBlock { Text = "Value", Margin = new Thickness(4), FontWeight = FontWeight.Bold }, 2, null);
+        _abilityIdHeader = new TextBlock { Text = "ID", Margin = new Thickness(4), FontWeight = FontWeight.Bold, IsVisible = false };
+        AddCell(_abilityIdHeader, 5, null);
+
+        var skillNames = AbilityNames.All.OrderBy(kv => kv.Key).Select(kv => kv.Value).ToList();
 
         for (int i = 0; i < Part.AbilityCount; i++)
         {
             int row = i + 1;
             AbilityGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-            AddCell(new TextBlock { Text = (i + 1).ToString(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4) }, null, row);
+            AddCell(new TextBlock { Text = (i + 1).ToString(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4) }, 0, row);
 
-            _abilityIdBoxes[i] = new TextBox { Margin = new Thickness(4) };
-            AddCell(_abilityIdBoxes[i], 1, row);
-
-            _abilityNameLabels[i] = new TextBlock { Margin = new Thickness(4), VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.Gray };
-            AddCell(_abilityNameLabels[i], 2, row);
+            _abilityPicks[i] = new AutoCompleteBox
+            {
+                Margin = new Thickness(4),
+                Watermark = "Search skill name…",
+                ItemsSource = skillNames,
+                MinimumPrefixLength = 1,
+                FilterMode = AutoCompleteFilterMode.Contains,
+            };
+            AddCell(_abilityPicks[i], 1, row);
 
             _abilityValueBoxes[i] = new TextBox { Margin = new Thickness(4) };
-            AddCell(_abilityValueBoxes[i], 4, row);
+            AddCell(_abilityValueBoxes[i], 2, row);
+
+            _abilityClearButtons[i] = new Button { Margin = new Thickness(4), Content = "clear" };
+            AddCell(_abilityClearButtons[i], 3, row);
+
+            _abilityIdBoxes[i] = new TextBox { Margin = new Thickness(4), IsVisible = false };
+            AddCell(_abilityIdBoxes[i], 5, row);
         }
     }
 
@@ -246,16 +262,51 @@ public partial class MainWindow : Window
         for (int i = 0; i < Part.AbilityCount; i++)
         {
             int index = i;
-            HookText(_abilityIdBoxes[i], v =>
+
+            _abilityPicks[index].GetObservable(AutoCompleteBox.SelectedItemProperty)
+                .Subscribe(new LambdaObserver<object?>((object? item) =>
+                {
+                    if (!_suppress && item is string selected)
+                        CommitSkillText(index, selected);
+                }));
+
+            _abilityPicks[index].LostFocus += (_, _) =>
+            {
+                if (!_suppress)
+                    CommitSkillText(index, _abilityPicks[index].Text);
+            };
+
+            _abilityClearButtons[index].Click += (_, _) =>
+            {
+                if (CurrentPart is { } part)
+                {
+                    part.SetAbilityId(index, -1);
+                    _abilityIdBoxes[index].Text = "-1";
+                    _abilityPicks[index].Text = string.Empty;
+                    SetStatus($"Slot {index + 1} cleared (no skill)", false);
+                }
+            };
+
+            HookText(_abilityIdBoxes[index], v =>
             {
                 if (CurrentPart is { } part && TryShort(v, out var p))
                 {
                     part.SetAbilityId(index, p);
-                    _abilityNameLabels[index].Text = AbilityLabel(p);
+                    _abilityPicks[index].Text = AbilitySkillText(p);
                 }
             });
-            HookText(_abilityValueBoxes[i], v => { if (CurrentPart is { } part && TryFloat(v, out var p)) part.SetAbilityValue(index, p); });
+            HookText(_abilityValueBoxes[index], v => { if (CurrentPart is { } part && TryFloat(v, out var p)) part.SetAbilityValue(index, p); });
         }
+
+        ChkShowIds.IsCheckedChanged += (_, _) =>
+        {
+            bool show = ChkShowIds.IsChecked == true;
+            LblPartId.IsVisible = show;
+            TxtPartId.IsVisible = show;
+            _abilityIdHeader.IsVisible = show;
+            foreach (TextBox box in _abilityIdBoxes)
+                box.IsVisible = show;
+        };
 
         CmbLabel.SelectionChanged += (_, _) =>
         {
@@ -274,6 +325,34 @@ public partial class MainWindow : Window
             if (!_suppress && CurrentPart is { } part && value is not null)
                 part.Level = (byte)decimal.Clamp(value.Value, byte.MinValue, byte.MaxValue);
         }));
+    }
+
+    private void CommitSkillText(int index, string? text)
+    {
+        Part? part = CurrentPart;
+        if (part is null || _suppress)
+            return;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            part.SetAbilityId(index, -1);
+            _abilityIdBoxes[index].Text = "-1";
+            SetStatus($"Slot {index + 1} cleared (no skill)", false);
+            return;
+        }
+
+        int? abilityId = AbilityNames.FindId(text);
+        if (abilityId is null)
+        {
+            _abilityPicks[index].Text = AbilitySkillText(part.GetAbilityId(index));
+            SetStatus($"No skill named '{text}'; use the suggestion list (IDs available via 'Show numeric IDs').", true);
+            return;
+        }
+
+        part.SetAbilityId(index, (short)abilityId.Value);
+        _abilityIdBoxes[index].Text = abilityId.Value.ToString(CultureInfo.InvariantCulture);
+        _abilityPicks[index].Text = AbilitySkillText(abilityId.Value);
+        SetStatus($"Slot {index + 1}: {AbilitySkillText(abilityId.Value)}", false);
     }
 
     private void OnApplyLevelClick(object? sender, RoutedEventArgs e)
