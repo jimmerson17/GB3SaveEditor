@@ -170,3 +170,15 @@ p.error { color: #b91c1c; }
     font-size: 0.9rem;
     color: #475569;
 }
+
+.equip-card label.bonus-dmg {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    color: #334155;
+}
+
+.equip-card label.bonus-dmg input {
+    width: 5.5rem;
+}

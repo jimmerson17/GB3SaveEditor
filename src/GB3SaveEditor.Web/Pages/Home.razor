@@ -71,7 +71,14 @@
                 else if (slot.Part is { } equippedPart)
                 {
                     <strong>@PartNames.GetDisplayName(slot.PartId)</strong>
-                    <span class="sub">Lv @equippedPart.Level · @equippedPart.Rarity@(slot.Part.WeaponDps > 0 ? $" · DPS {slot.Part.WeaponDps}" : "")</span>
+                    <span class="sub">Lv @equippedPart.Level · @equippedPart.Rarity</span>
+                    @if (slot.Category.StartsWith("Weapon") || slot.Category == "Shield")
+                    {
+                        <label class="bonus-dmg">Bonus Damage
+                            <input type="number" min="0" max="32767" value="@equippedPart.WeaponDps"
+                                   @onchange="(e) => WriteBonusDamage(equippedPart, slot.Category, e)" />
+                        </label>
+                    }
                     <button class="btn small" @onclick="() => EditEquipped(equippedPart)">Edit this part</button>
                 }
                 else
@@ -124,7 +131,7 @@
             {
                 <label>ID <input type="number" value="@_partId" @onchange="OnPartIdChanged" /></label>
             }
-            <label>Weapon DPS <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
+            <label>Bonus Damage (Weapon DPS) <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
             <label>Slot <input type="number" value="@_partSlot" @onchange="OnPartSlotChanged" /></label>
             <label>Label
                 <select @bind="_partLabel">
@@ -546,6 +553,15 @@
 
         RefreshPartFields();
         SetStatus($"Applied to all {_doc.Parts.Count} parts.", false);
+    }
+
+    private void WriteBonusDamage(Part part, string category, ChangeEventArgs e)
+    {
+        if (TryShort(e.Value?.ToString(), out var v))
+        {
+            part.WeaponDps = v;
+            SetStatus($"{category}: Bonus Damage set to {v} on '{PartNames.GetDisplayName(part.Id)}'. Save to write it out.", false);
+        }
     }
 
     private static bool TryInt(string? text, out int value) =>

@@ -172,8 +172,7 @@ public partial class MainWindow : Window
             string text = slot.IsEmpty
                 ? $"{slot.Category}: (empty)"
                 : slot.Part is { } equipped
-                    ? $"{slot.Category}: {PartNames.GetDisplayName(equipped.Id)}  —  Lv {equipped.Level}, {equipped.Rarity}" +
-                      (equipped.WeaponDps > 0 ? $", DPS {equipped.WeaponDps}" : string.Empty)
+                    ? $"{slot.Category}: {PartNames.GetDisplayName(equipped.Id)}  —  Lv {equipped.Level}, {equipped.Rarity}"
                     : $"{slot.Category}: {PartNames.GetDisplayName(slot.PartId)}  (option equipment)";
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
@@ -181,6 +180,24 @@ public partial class MainWindow : Window
 
             if (slot.Part is { } part)
             {
+                if (slot.Category.StartsWith("Weapon") || slot.Category == "Shield")
+                {
+                    row.Children.Add(new TextBlock { Text = "Bonus Damage", VerticalAlignment = VerticalAlignment.Center });
+                    var dpsBox = new NumericUpDown
+                    {
+                        Minimum = 0,
+                        Maximum = 32767,
+                        Value = part.WeaponDps,
+                        Width = 90,
+                    };
+                    dpsBox.ValueChanged += (_, _) =>
+                    {
+                        if (dpsBox.Value is { } val)
+                            part.WeaponDps = (short)Math.Clamp((int)Math.Round(val), 0, 32767);
+                    };
+                    row.Children.Add(dpsBox);
+                }
+
                 int index = -1;
                 for (int i = 0; i < _doc.Parts.Count; i++)
                 {
