@@ -211,11 +211,11 @@ p.error { color: #b91c1c; }
 }
 
 .part-editor {
-    border: 1px solid #333a45;
-    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
     padding: 12px 14px;
     margin-top: 14px;
-    background: #1b2129;
+    background: #f8fafc;
 }
 .part-editor h3 { margin: 0 0 8px; font-size: 1.05rem; }
 .part-editor h4 { margin: 14px 0 4px; font-size: 0.95rem; }
