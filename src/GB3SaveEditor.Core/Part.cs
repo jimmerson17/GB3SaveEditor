@@ -16,6 +16,7 @@ public sealed class Part
     private const int WeaponDps_Address = 0x4;
     private const int Slot_Address = 0x6;
     private const int Label_Address = 0xA;
+    private const int DamageType_Address = 0xB;
     private const int Level_Address = 0xC;
     private const int Rarity_Address = 0xD;
     private const int Abilities_Address = 0x18;
@@ -63,6 +64,24 @@ public sealed class Part
     {
         get => (PartLabel)_data[_offset + Label_Address];
         set => _data[_offset + Label_Address] = (byte)value;
+    }
+
+    // Byte at record +0x0B selects which damage label the game prints for the
+    // WeaponDps value. Confirmed from user-verified saves: FF = "Bonus Damage"
+    // (Armor Schneider 500), 01 = "Prominence Damage" (Beam Cannon (Serpent) 700,
+    // Beam Gun 700), 04 = "Dissolve Damage" (Beam Gun 800). 02/03 match the order of
+    // "Brinicle damage"/"Pulse damage" in the game's name table and are unverified
+    // against an in-game label; unknown values render whatever label the game maps.
+    public const byte DamageTypeBonus = 0xFF;
+    public const byte DamageTypeProminence = 0x01;
+    public const byte DamageTypeBrinicle = 0x02;
+    public const byte DamageTypePulse = 0x03;
+    public const byte DamageTypeDissolve = 0x04;
+
+    public byte DamageTypeLabel
+    {
+        get => _data[_offset + DamageType_Address];
+        set => _data[_offset + DamageType_Address] = value;
     }
 
     public byte Level

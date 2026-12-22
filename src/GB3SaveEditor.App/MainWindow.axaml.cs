@@ -196,6 +196,25 @@ public partial class MainWindow : Window
                             part.WeaponDps = (short)Math.Clamp((int)Math.Round(val), 0, 32767);
                     };
                     row.Children.Add(dpsBox);
+
+                    row.Children.Add(new TextBlock { Text = "Damage label", VerticalAlignment = VerticalAlignment.Center });
+                    var typeBox = new ComboBox { Width = 170 };
+                    typeBox.Items.Add(("Bonus Damage", Part.DamageTypeBonus));
+                    typeBox.Items.Add(("Prominence Damage", Part.DamageTypeProminence));
+                    typeBox.Items.Add(("Brinicle Damage*", Part.DamageTypeBrinicle));
+                    typeBox.Items.Add(("Pulse Damage*", Part.DamageTypePulse));
+                    typeBox.Items.Add(("Dissolve Damage", Part.DamageTypeDissolve));
+                    foreach (var item in typeBox.Items)
+                        if (item is ValueTuple<string, byte> tuple && tuple.Item2 == part.DamageTypeLabel)
+                            typeBox.SelectedItem = item;
+                    if (typeBox.SelectedItem is null)
+                        typeBox.SelectedIndex = 0;
+                    typeBox.SelectionChanged += (_, _) =>
+                    {
+                        if (typeBox.SelectedItem is ValueTuple<string, byte> chosen)
+                            part.DamageTypeLabel = chosen.Item2;
+                    };
+                    row.Children.Add(typeBox);
                 }
 
                 int index = -1;

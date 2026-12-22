@@ -78,6 +78,16 @@
                             <input type="number" min="0" max="32767" value="@equippedPart.WeaponDps"
                                    @onchange="(e) => WriteBonusDamage(equippedPart, slot.Category, e)" />
                         </label>
+                        <label class="dmg-type">Damage label
+                            <select value="@DamageTypeText(equippedPart.DamageTypeLabel)"
+                                    @onchange="(e) => WriteDamageType(equippedPart, slot.Category, e)">
+                                <option value="ff">Bonus Damage</option>
+                                <option value="01">Prominence Damage</option>
+                                <option value="02">Brinicle Damage*</option>
+                                <option value="03">Pulse Damage*</option>
+                                <option value="04">Dissolve Damage</option>
+                            </select>
+                        </label>
                     }
                     <button class="btn small" @onclick="() => EditEquipped(equippedPart)">Edit this part</button>
                 }
@@ -562,6 +572,46 @@
             part.WeaponDps = v;
             SetStatus($"{category}: Bonus Damage set to {v} on '{PartNames.GetDisplayName(part.Id)}'. Save to write it out.", false);
         }
+    }
+
+    private static string DamageTypeText(byte value) => value switch
+    {
+        Part.DamageTypeBonus => "ff",
+        Part.DamageTypeProminence => "01",
+        Part.DamageTypeBrinicle => "02",
+        Part.DamageTypePulse => "03",
+        Part.DamageTypeDissolve => "04",
+        _ => "ff",
+    };
+
+    private void WriteDamageType(Part part, string category, ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString();
+        if (text is null)
+            return;
+
+        var label = text switch
+        {
+            "ff" => Part.DamageTypeBonus,
+            "01" => Part.DamageTypeProminence,
+            "02" => Part.DamageTypeBrinicle,
+            "03" => Part.DamageTypePulse,
+            "04" => Part.DamageTypeDissolve,
+            _ => (byte?)null,
+        };
+        if (label is null)
+            return;
+
+        part.DamageTypeLabel = label.Value;
+        var word = text switch
+        {
+            "ff" => "Bonus Damage",
+            "01" => "Prominence Damage",
+            "02" => "Brinicle Damage",
+            "03" => "Pulse Damage",
+            _ => "Dissolve Damage",
+        };
+        SetStatus($"{category}: damage label set to {word} on '{PartNames.GetDisplayName(part.Id)}'. Save to write it out.", false);
     }
 
     private static bool TryInt(string? text, out int value) =>

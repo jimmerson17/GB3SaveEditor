@@ -96,6 +96,24 @@ public class SaveDocumentTests
         Assert.Equal(PartCount, reloaded.Parts.Count);
     }
 
+    [Fact]
+    public void DamageTypeLabel_RoundTrips()
+    {
+        var record = new byte[Part.Size];
+        record[0xB] = 0xFF;
+        var part = new Part(record);
+
+        Assert.Equal((byte)0xFF, part.DamageTypeLabel); // the game's "Bonus Damage" byte
+
+        part.DamageTypeLabel = Part.DamageTypeProminence;
+        Assert.Equal((byte)0x01, part.DamageTypeLabel);
+        part.DamageTypeLabel = Part.DamageTypeDissolve;
+        Assert.Equal((byte)0x04, part.DamageTypeLabel);
+        part.DamageTypeLabel = Part.DamageTypeBonus;
+        Assert.Equal((byte)0xFF, part.DamageTypeLabel);
+        Assert.Equal(0, record[0xC]); // level byte must be untouched (0x0C follows 0x0B)
+    }
+
     private static SaveDocument MakeDocWithBuild()
     {
         var bytes = new byte[(int)SaveDocument.MinimumSize + 0x244 + 7 * 0x80];
