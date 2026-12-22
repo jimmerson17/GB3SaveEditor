@@ -194,3 +194,18 @@ p.error { color: #b91c1c; }
 .equip-card label.dmg-type select {
     min-height: 2rem;
 }
+
+.equip-card label.equip-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    color: #334155;
+    width: 100%;
+}
+
+.equip-card label.equip-pick select {
+    flex: 1;
+    min-height: 2rem;
+    max-width: 22rem;
+}

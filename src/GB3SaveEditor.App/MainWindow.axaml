@@ -72,7 +72,7 @@
                         <Grid ColumnDefinitions="Auto,150,20,Auto,150,20,Auto,150" RowDefinitions="Auto,Auto,Auto,Auto">
                             <TextBlock Grid.Row="0" Grid.Column="0" x:Name="LblPartId" Text="ID" VerticalAlignment="Center" Margin="0,4,8,4" IsVisible="False" />
                             <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtPartId" Margin="0,4" IsVisible="False" />
-                            <TextBlock Grid.Row="0" Grid.Column="3" Text="Bonus Damage" VerticalAlignment="Center" Margin="0,4,8,4" />
+                            <TextBlock Grid.Row="0" Grid.Column="3" x:Name="LblPartDps" Text="Bonus Damage" VerticalAlignment="Center" Margin="0,4,8,4" />
                             <TextBox Grid.Row="0" Grid.Column="4" x:Name="TxtPartDps" Margin="0,4" />
                             <TextBlock Grid.Row="0" Grid.Column="6" Text="Slot" VerticalAlignment="Center" Margin="0,4,8,4" />
                             <TextBox Grid.Row="0" Grid.Column="7" x:Name="TxtPartSlot" Margin="0,4" />

@@ -72,7 +72,7 @@
                 {
                     <strong>@PartNames.GetDisplayName(slot.PartId)</strong>
                     <span class="sub">Lv @equippedPart.Level · @equippedPart.Rarity</span>
-                    @if (slot.Category.StartsWith("Weapon") || slot.Category == "Shield")
+                    @if (slot.Category is "Weapon melee" or "Weapon long range")
                     {
                         <label class="bonus-dmg">Bonus Damage
                             <input type="number" min="0" max="32767" value="@equippedPart.WeaponDps"
@@ -96,6 +96,16 @@
                     <strong>@PartNames.GetDisplayName(slot.PartId)</strong>
                     <span class="hint">not in your part list</span>
                 }
+                <label class="equip-pick">Equip
+                    <select value="@(slot.IsEmpty ? "" : slot.PartId.ToString())"
+                            @onchange="(e) => EquipFromPick(slot.Category, e)">
+                        <option value="">(empty)</option>
+                        @foreach (var candidate in EquipCandidates(slot.Category))
+                        {
+                            <option value="@candidate.Id">@PartNames.GetDisplayName(candidate.Id) (Lv @candidate.Level)</option>
+                        }
+                    </select>
+                </label>
             </div>
         }
     </div>
@@ -116,7 +126,10 @@
             {
                 <label>ID <input type="number" value="@_partId" @onchange="OnPartIdChanged" /></label>
             }
-            <label>Bonus Damage (Weapon DPS) <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
+            @if (PartCategories.For(_currentPart.Id) is "Weapon melee" or "Weapon long range")
+            {
+                <label>Bonus Damage (Weapon DPS) <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
+            }
             <label>Slot <input type="number" value="@_partSlot" @onchange="OnPartSlotChanged" /></label>
             <label>Label
                 <select @bind="_partLabel">
@@ -274,6 +287,40 @@
     };
 
     private string _equipTab = EquipTabs[0];
+
+    private readonly Dictionary<string, IReadOnlyList<Part>> _equipCandidateCache = new();
+
+    private IReadOnlyList<Part> EquipCandidates(string category)
+    {
+        if (_doc is null)
+            return Array.Empty<Part>();
+        if (!_equipCandidateCache.TryGetValue(category, out var list))
+        {
+            list = _doc.GetEquipCandidates(category);
+            _equipCandidateCache[category] = list;
+        }
+        return list;
+    }
+
+    private void EquipFromPick(string category, ChangeEventArgs e)
+    {
+        if (_doc is null)
+            return;
+
+        var text = e.Value?.ToString();
+        Part? part = null;
+        if (!string.IsNullOrEmpty(text) && int.TryParse(text, out var id))
+            part = EquipCandidates(category).FirstOrDefault(p => p.Id == id);
+
+        if (!_doc.TrySetEquipped(category, part))
+            return;
+
+        _equipCandidateCache.Clear();
+        _equip = _doc.GetEquippedParts();
+        SetStatus(part is null
+            ? $"{category}: unequipped. Save to write it out."
+            : $"{category}: equipped '{PartNames.GetDisplayName(part.Id)}' (Lv {part.Level}). Save to write it out.", false);
+    }
     private IReadOnlyList<EquippedPart> _equip = [];
 
     private IEnumerable<EquippedPart> EquipSlots(string tab) =>
@@ -412,6 +459,7 @@
         _partIndex = _doc.Parts.Count > 0 ? 0 : -1;
         RefreshPartFields();
         RefreshProficiency();
+        _equipCandidateCache.Clear();
         _equip = _doc.GetEquippedParts();
     }
 

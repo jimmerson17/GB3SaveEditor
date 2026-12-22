@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using GB3SaveEditor.Core;
 using Xunit;
 
@@ -277,5 +278,49 @@ public class SaveDocumentTests
         Assert.Equal("Quad Slicer", ProficiencyNames.GetName(59));
         Assert.Null(ProficiencyNames.GetName(58));
         Assert.Null(ProficiencyNames.GetName(0));
+    }
+
+    [Fact]
+    public void PartCategories_MapIdsToSlots()
+    {
+        Assert.Equal("Weapon long range", PartCategories.For(10502));   // Mega Gatling Gun
+        Assert.Equal("Weapon melee", PartCategories.For(11202));        // Heat Shotel
+        Assert.Equal("Shield", PartCategories.For(12111));              // Shield (Unicorn)
+        Assert.Equal("Option equipment", PartCategories.For(13016));    // Mega Particle Cannon
+        Assert.Equal("Head", PartCategories.For(112040));               // Astray Blue Frame
+        Assert.Equal("Body", PartCategories.For(100121));               // GM Command
+        Assert.Equal("Arms", PartCategories.For(107032));               // Master Gundam
+        Assert.Equal("Legs", PartCategories.For(114084));               // 00 Seven Sword/G
+        Assert.Equal("Backpack", PartCategories.For(111105));           // Strike Freedom
+        Assert.Null(PartCategories.For(100003));                        // unobserved digit 3
+    }
+
+    [Fact]
+    public void EquipCandidates_DedupeByIdKeepingHighestLevel()
+    {
+        var doc = MakeDocWithBuild();
+        var melee = doc.GetEquipCandidates("Weapon melee");
+        Assert.Single(melee);
+        Assert.Equal(11202, melee[0].Id);
+        Assert.Equal((byte)9, melee[0].Level);   // lv9 copy wins over lv1 copy
+        Assert.Single(doc.GetEquipCandidates("Head"));
+        Assert.Empty(doc.GetEquipCandidates("Legs"));
+    }
+
+    [Fact]
+    public void SetEquipped_WritesPartInstanceAndCanUnequip()
+    {
+        var doc = MakeDocWithBuild();
+        var shotelCopy1 = doc.Parts.First(p => p.Id == 11202 && p.Slot == 788);
+
+        Assert.True(doc.TrySetEquipped("Weapon melee", shotelCopy1));
+        var melee = doc.GetEquippedParts().First(s => s.Category == "Weapon melee");
+        Assert.Equal(788, melee.SlotKey);
+        Assert.Same(shotelCopy1, melee.Part);
+
+        Assert.True(doc.TrySetEquipped("Head", null));
+        Assert.True(doc.GetEquippedParts().First(s => s.Category == "Head").IsEmpty);
+
+        Assert.False(doc.TrySetEquipped("Nope", null));
     }
 }

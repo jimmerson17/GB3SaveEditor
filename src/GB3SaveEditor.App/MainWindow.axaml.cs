@@ -183,7 +183,7 @@ public partial class MainWindow : Window
 
             if (slot.Part is { } part)
             {
-                if (slot.Category.StartsWith("Weapon") || slot.Category == "Shield")
+                if (slot.Category is "Weapon melee" or "Weapon long range")
                 {
                     row.Children.Add(new TextBlock { Text = "Bonus Damage", VerticalAlignment = VerticalAlignment.Center });
                     var dpsBox = new NumericUpDown
@@ -234,6 +234,29 @@ public partial class MainWindow : Window
                 editButton.Click += (_, _) => CmbParts.SelectedIndex = index;
                 row.Children.Add(editButton);
             }
+
+            var candidates = _doc.GetEquipCandidates(slot.Category);
+            var pickBox = new ComboBox { Width = 340 };
+            pickBox.Items.Add((PartId: -1, Name: "(empty)"));
+            foreach (var candidate in candidates)
+                pickBox.Items.Add((candidate.Id, $"{PartNames.GetDisplayName(candidate.Id)} (Lv {candidate.Level})"));
+            foreach (var item in pickBox.Items)
+                if (item is ValueTuple<int, string> choice && choice.Item1 == slot.PartId)
+                    pickBox.SelectedItem = item;
+            pickBox.SelectionChanged += (_, _) =>
+            {
+                if (pickBox.SelectedItem is not ValueTuple<int, string> chosen)
+                    return;
+                Part? toEquip = chosen.Item1 == -1
+                    ? null
+                    : candidates.FirstOrDefault(c => c.Id == chosen.Item1);
+                if (toEquip is not null && slot.Part is not null && toEquip.Id == slot.Part.Id && toEquip.Slot == slot.Part.Slot)
+                    return;
+                if (_doc.TrySetEquipped(slot.Category, toEquip))
+                    BuildEquipped();
+            };
+            row.Children.Add(new TextBlock { Text = "Equip:", VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(pickBox);
 
             target.Children.Add(row);
         }
@@ -320,6 +343,9 @@ public partial class MainWindow : Window
         {
             TxtPartId.Text = part.Id.ToString(CultureInfo.InvariantCulture);
             TxtPartDps.Text = part.WeaponDps.ToString(CultureInfo.InvariantCulture);
+            bool weaponDps = PartCategories.For(part.Id) is "Weapon melee" or "Weapon long range";
+            LblPartDps.IsVisible = weaponDps;
+            TxtPartDps.IsVisible = weaponDps;
             TxtPartSlot.Text = part.Slot.ToString(CultureInfo.InvariantCulture);
             CmbLabel.SelectedItem = part.Label;
             NumLevel.Value = part.Level;

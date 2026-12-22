@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace GB3SaveEditor.Core;
 
@@ -88,6 +89,53 @@ public sealed class SaveDocument
         short key = (short)ReadInt16(offset + 4);
         Part? part = id > 0 ? FindPartByIdAndKey(id, key) : null;
         return new EquippedPart(category, id, key, part);
+    }
+
+    /// <summary>
+    /// Equips <paramref name="part"/> (or clears the slot when null) by writing the
+    /// part id and instance slot-key into the active build block. The caller must
+    /// pass a part whose <see cref="PartCategories.For"/> matches the slot category.
+    /// </summary>
+    public bool TrySetEquipped(string category, Part? part)
+    {
+        int bodyIndex = Array.IndexOf(BodySlotCategories, category);
+        int weaponIndex = Array.IndexOf(WeaponSlotCategories, category);
+        long? offset = bodyIndex >= 0 ? BuildOffset + bodyIndex * 0x74
+            : weaponIndex >= 0 ? WeaponSlotOffset + weaponIndex * 0x80
+            : (long?)null;
+        if (offset is null)
+            return false;
+
+        if (part is null)
+        {
+            WriteInt32(offset.Value, -1);
+            WriteInt16(offset.Value + 4, -1);
+            return true;
+        }
+
+        WriteInt32(offset.Value, part.Id);
+        WriteInt16(offset.Value + 4, (short)part.Slot);
+        return true;
+    }
+
+    private void WriteInt16(long offset, short value)
+    {
+        BitConverter.GetBytes(value).CopyTo(_data, (int)offset);
+    }
+
+    /// <summary>
+    /// One candidate part per owned part id that fits the given equip-slot
+    /// category (duplicate copies collapse to the highest-level instance).
+    /// Suitable for a category-filtered "equip this" picker.
+    /// </summary>
+    public IReadOnlyList<Part> GetEquipCandidates(string category)
+    {
+        return Parts
+            .Where(p => PartCategories.For(p.Id) == category)
+            .GroupBy(p => p.Id)
+            .Select(g => g.OrderByDescending(p => p.Level).ThenBy(p => p.Id).First())
+            .OrderBy(p => PartNames.GetDisplayName(p.Id), StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     private Part? FindPartByIdAndKey(int id, short key)
