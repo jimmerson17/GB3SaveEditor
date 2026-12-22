@@ -112,8 +112,18 @@
             @foreach (var (entry, value) in _profInProgress)
             {
                 var percent = (int)Math.Round(100.0 * value / ProficiencyBarMax);
+                var profName = ProficiencyNames.GetName(entry);
                 <tr>
-                    <td>#@(entry + 1)</td>
+                    <td>
+                        @if (profName is not null)
+                        {
+                            <strong>@profName</strong> <span class="hint">(entry @(entry + 1))</span>
+                        }
+                        else
+                        {
+                            <span>Entry @(entry + 1) <span class="hint">(unidentified)</span></span>
+                        }
+                    </td>
                     <td>
                         <div class="pbar"><div class="fill" style="width:@percent%"></div></div>
                         <span class="pct">~@percent%</span>

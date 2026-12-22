@@ -268,4 +268,13 @@ public class SaveDocumentTests
         Assert.Throws<ArgumentOutOfRangeException>(() => save.GetProficiency(index));
         Assert.Throws<ArgumentOutOfRangeException>(() => save.SetProficiency(index, 1));
     }
+
+    [Fact]
+    public void ProficiencyNames_KnowConfirmedEntriesAndNullOtherwise()
+    {
+        Assert.Equal("Full Burst", ProficiencyNames.GetName(56));
+        Assert.Equal("Quad Slicer", ProficiencyNames.GetName(59));
+        Assert.Null(ProficiencyNames.GetName(58));
+        Assert.Null(ProficiencyNames.GetName(0));
+    }
 }

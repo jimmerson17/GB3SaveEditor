@@ -266,7 +266,7 @@ public partial class MainWindow : Window
 
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("110,180,150,Auto") };
 
-            var label = new TextBlock { Text = $"Skill #{entry + 1}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            var label = new TextBlock { Text = ProficiencyNames.GetName(entry) is { } profName ? $"{profName} (#{entry + 1})" : $"Skill #{entry + 1}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             Grid.SetColumn(label, 0);
 
             var bar = new ProgressBar
