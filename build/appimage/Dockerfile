@@ -38,7 +38,7 @@ RUN sed -i 's/\r$//' /AppDir/AppRun \
 # can't initialize (missing native libs etc.) on a plain Linux desktop stack.
 RUN GB3_SMOKE=1 xvfb-run -a -s "-screen 0 1024x768x24" /AppDir/AppRun > /smoke.log 2>&1; rc=$?; cat /smoke.log; exit $rc
 
-RUN ARCH=x86_64 /tmp/squashfs-root/AppRun /AppDir /out/GB3SaveEditor-x86_64.AppImage
+RUN mkdir -p /out && ARCH=x86_64 /tmp/squashfs-root/AppRun /AppDir /out/GB3SaveEditor-x86_64.AppImage
 
 # Sanity check the finished artifact by extracting it
 RUN mkdir /verify && cd /verify && /out/GB3SaveEditor-x86_64.AppImage --appimage-extract \
