@@ -130,11 +130,12 @@ public sealed class SaveDocument
     /// </summary>
     public IReadOnlyList<Part> GetEquipCandidates(string category)
     {
+        // Every owned instance is listed (duplicates are distinct parts with
+        // different levels/keys), sorted by name then level descending.
         return Parts
             .Where(p => PartCategories.For(p.Id) == category)
-            .GroupBy(p => p.Id)
-            .Select(g => g.OrderByDescending(p => p.Level).ThenBy(p => p.Id).First())
             .OrderBy(p => PartNames.GetDisplayName(p.Id), StringComparer.OrdinalIgnoreCase)
+            .ThenByDescending(p => p.Level)
             .ToList();
     }
 

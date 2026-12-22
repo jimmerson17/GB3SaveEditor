@@ -74,12 +74,8 @@
                             <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtPartId" Margin="0,4" IsVisible="False" />
                             <TextBlock Grid.Row="0" Grid.Column="3" x:Name="LblPartDps" Text="Bonus Damage" VerticalAlignment="Center" Margin="0,4,8,4" />
                             <TextBox Grid.Row="0" Grid.Column="4" x:Name="TxtPartDps" Margin="0,4" />
-                            <TextBlock Grid.Row="0" Grid.Column="6" Text="Slot" VerticalAlignment="Center" Margin="0,4,8,4" />
-                            <TextBox Grid.Row="0" Grid.Column="7" x:Name="TxtPartSlot" Margin="0,4" />
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Label" VerticalAlignment="Center" Margin="0,4" />
-                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="CmbLabel" Margin="0,4" HorizontalAlignment="Stretch" />
-                            <TextBlock Grid.Row="1" Grid.Column="3" Text="Level (1–30)" VerticalAlignment="Center" Margin="0,4,8,4" />
+                            <TextBlock Grid.Row="1" Grid.Column="3" Text="Level" VerticalAlignment="Center" Margin="0,4,8,4" />
                             <NumericUpDown Grid.Row="1" Grid.Column="4" x:Name="NumLevel" Minimum="1" Maximum="30" Margin="0,4" />
                             <TextBlock Grid.Row="1" Grid.Column="6" Text="Rarity" VerticalAlignment="Center" Margin="0,4" />
                             <ComboBox Grid.Row="1" Grid.Column="7" x:Name="CmbRarity" Margin="0,4" HorizontalAlignment="Stretch" />

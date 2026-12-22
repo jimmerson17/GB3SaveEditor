@@ -296,13 +296,13 @@ public class SaveDocumentTests
     }
 
     [Fact]
-    public void EquipCandidates_DedupeByIdKeepingHighestLevel()
+    public void EquipCandidates_KeepEveryOwnedInstance()
     {
         var doc = MakeDocWithBuild();
         var melee = doc.GetEquipCandidates("Weapon melee");
-        Assert.Single(melee);
-        Assert.Equal(11202, melee[0].Id);
-        Assert.Equal((byte)9, melee[0].Level);   // lv9 copy wins over lv1 copy
+        Assert.Equal(2, melee.Count);            // both Heat Shotel copies listed
+        Assert.All(melee, p => Assert.Equal(11202, p.Id));
+        Assert.Equal(new short[] { 788, 804 }, melee.Select(p => p.Slot).OrderBy(s => s));
         Assert.Single(doc.GetEquipCandidates("Head"));
         Assert.Empty(doc.GetEquipCandidates("Legs"));
     }

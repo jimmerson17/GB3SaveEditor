@@ -33,7 +33,6 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _plasticControls = [NumPlasticLow, NumPlasticMed, NumPlasticHigh, NumHpPlasticLow, NumHpPlasticMed, NumHpPlasticHigh];
-        CmbLabel.ItemsSource = Enum.GetValues<PartLabel>();
         CmbRarity.ItemsSource = Enum.GetValues<PartRarity>();
 
         BuildAbilityGrid();
@@ -172,17 +171,54 @@ public partial class MainWindow : Window
                 _ => panels[slot.Category],
             };
 
+            bool hasPart = slot.Part is not null;
             string text = slot.IsEmpty
                 ? $"{slot.Category}: (empty)"
-                : slot.Part is { } equipped
-                    ? $"{slot.Category}: {PartNames.GetDisplayName(equipped.Id)}  —  Lv {equipped.Level}, {equipped.Rarity}"
+                : hasPart
+                    ? slot.Category
                     : $"{slot.Category}: {PartNames.GetDisplayName(slot.PartId)}  (not in part list)";
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, MinWidth = 120 });
 
+            int partIndex = -1;
             if (slot.Part is { } part)
             {
+                for (int i = 0; i < _doc.Parts.Count; i++)
+                {
+                    if (ReferenceEquals(_doc.Parts[i], part))
+                    {
+                        partIndex = i;
+                        break;
+                    }
+                }
+
+                row.Children.Add(new TextBlock { Text = "Level", VerticalAlignment = VerticalAlignment.Center });
+                var levelBox = new ComboBox { Width = 70 };
+                for (int lvl = 1; lvl <= 30; lvl++)
+                    levelBox.Items.Add((byte)lvl);
+                levelBox.SelectedItem = part.Level;
+                if (levelBox.SelectedItem is null)
+                    levelBox.SelectedIndex = 0;
+                levelBox.SelectionChanged += (_, _) =>
+                {
+                    if (levelBox.SelectedItem is byte chosen)
+                        part.Level = chosen;
+                };
+                row.Children.Add(levelBox);
+
+                row.Children.Add(new TextBlock { Text = "Rarity", VerticalAlignment = VerticalAlignment.Center });
+                var rarityBox = new ComboBox { Width = 110 };
+                foreach (PartRarity rarity in Enum.GetValues<PartRarity>())
+                    rarityBox.Items.Add(rarity);
+                rarityBox.SelectedItem = part.Rarity;
+                rarityBox.SelectionChanged += (_, _) =>
+                {
+                    if (rarityBox.SelectedItem is PartRarity chosen)
+                        part.Rarity = chosen;
+                };
+                row.Children.Add(rarityBox);
+
                 if (slot.Category is "Weapon melee" or "Weapon long range")
                 {
                     row.Children.Add(new TextBlock { Text = "Bonus Damage", VerticalAlignment = VerticalAlignment.Center });
@@ -220,40 +256,50 @@ public partial class MainWindow : Window
                     row.Children.Add(typeBox);
                 }
 
-                int index = -1;
-                for (int i = 0; i < _doc.Parts.Count; i++)
-                {
-                    if (ReferenceEquals(_doc.Parts[i], part))
-                    {
-                        index = i;
-                        break;
-                    }
-                }
-
                 var editButton = new Button { Content = "Edit" };
-                editButton.Click += (_, _) => CmbParts.SelectedIndex = index;
+                editButton.Click += (_, _) => CmbParts.SelectedIndex = partIndex;
                 row.Children.Add(editButton);
             }
 
             var candidates = _doc.GetEquipCandidates(slot.Category);
-            var pickBox = new ComboBox { Width = 340 };
-            pickBox.Items.Add((PartId: -1, Name: "(empty)"));
+            var copyTotals = candidates.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.Count());
+            var copyNumber = new Dictionary<int, int>();
+            var pickBox = new ComboBox { Width = 360 };
+            pickBox.Items.Add((-1, (short)-1, "(empty)"));
             foreach (var candidate in candidates)
-                pickBox.Items.Add((candidate.Id, $"{PartNames.GetDisplayName(candidate.Id)} (Lv {candidate.Level})"));
+            {
+                copyNumber[candidate.Id] = copyNumber.TryGetValue(candidate.Id, out var prev) ? prev + 1 : 1;
+                string suffix = copyTotals[candidate.Id] > 1 ? $" · copy {copyNumber[candidate.Id]}/{copyTotals[candidate.Id]}" : "";
+                pickBox.Items.Add((candidate.Id, candidate.Slot, $"{PartNames.GetDisplayName(candidate.Id)} (Lv {candidate.Level}{suffix})"));
+            }
             foreach (var item in pickBox.Items)
-                if (item is ValueTuple<int, string> choice && choice.Item1 == slot.PartId)
+                if (item is ValueTuple<int, short, string> choice && slot.Part is not null
+                    && choice.Item1 == slot.Part.Id && choice.Item2 == slot.Part.Slot)
                     pickBox.SelectedItem = item;
             pickBox.SelectionChanged += (_, _) =>
             {
-                if (pickBox.SelectedItem is not ValueTuple<int, string> chosen)
+                if (pickBox.SelectedItem is not ValueTuple<int, short, string> chosen)
                     return;
                 Part? toEquip = chosen.Item1 == -1
                     ? null
-                    : candidates.FirstOrDefault(c => c.Id == chosen.Item1);
-                if (toEquip is not null && slot.Part is not null && toEquip.Id == slot.Part.Id && toEquip.Slot == slot.Part.Slot)
+                    : candidates.FirstOrDefault(c => c.Id == chosen.Item1 && c.Slot == chosen.Item2);
+                if (toEquip is not null && slot.Part is not null && ReferenceEquals(toEquip, slot.Part))
                     return;
                 if (_doc.TrySetEquipped(slot.Category, toEquip))
+                {
+                    if (toEquip is not null)
+                    {
+                        for (int i = 0; i < _doc.Parts.Count; i++)
+                        {
+                            if (ReferenceEquals(_doc.Parts[i], toEquip))
+                            {
+                                CmbParts.SelectedIndex = i; // auto-load into part editor
+                                break;
+                            }
+                        }
+                    }
                     BuildEquipped();
+                }
             };
             row.Children.Add(new TextBlock { Text = "Equip:", VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(pickBox);
@@ -346,8 +392,6 @@ public partial class MainWindow : Window
             bool weaponDps = PartCategories.For(part.Id) is "Weapon melee" or "Weapon long range";
             LblPartDps.IsVisible = weaponDps;
             TxtPartDps.IsVisible = weaponDps;
-            TxtPartSlot.Text = part.Slot.ToString(CultureInfo.InvariantCulture);
-            CmbLabel.SelectedItem = part.Label;
             NumLevel.Value = part.Level;
             CmbRarity.SelectedItem = part.Rarity;
 
@@ -440,7 +484,6 @@ public partial class MainWindow : Window
         });
         HookText(TxtPartId, v => { if (CurrentPart is { } part && TryInt(v, out var p)) part.Id = p; });
         HookText(TxtPartDps, v => { if (CurrentPart is { } part && TryShort(v, out var p)) part.WeaponDps = p; });
-        HookText(TxtPartSlot, v => { if (CurrentPart is { } part && TryShort(v, out var p)) part.Slot = p; });
 
         for (int i = 0; i < SaveDocument.PlasticCount; i++)
         {
@@ -503,11 +546,6 @@ public partial class MainWindow : Window
                 box.IsVisible = show;
         };
 
-        CmbLabel.SelectionChanged += (_, _) =>
-        {
-            if (!_suppress && CurrentPart is { } part && CmbLabel.SelectedItem is PartLabel label)
-                part.Label = label;
-        };
 
         CmbRarity.SelectionChanged += (_, _) =>
         {

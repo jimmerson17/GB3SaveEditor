@@ -52,7 +52,7 @@
     </div>
 
     <h2>Equipped parts</h2>
-    <p class="hint">Your active garage build. Pick a tab, then <b>Edit this part</b> loads it into the part editor below.</p>
+    <p class="hint">Your active garage build. Pick a tab, choose a part in Equip to swap it, or <b>Edit</b> to load it into the editor.</p>
     <div class="tabs">
         @foreach (var tab in EquipTabs)
         {
@@ -71,7 +71,22 @@
                 else if (slot.Part is { } equippedPart)
                 {
                     <strong>@PartNames.GetDisplayName(slot.PartId)</strong>
-                    <span class="sub">Lv @equippedPart.Level · @equippedPart.Rarity</span>
+                    <label class="lvl-pick">Level
+                        <select value="@equippedPart.Level" @onchange="(e) => WriteCardLevel(equippedPart, e)">
+                            @for (int lvl = 1; lvl <= 30; lvl++)
+                            {
+                                <option value="@lvl">@lvl</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="lvl-pick">Rarity
+                        <select value="@equippedPart.Rarity" @onchange="(e) => WriteCardRarity(equippedPart, e)">
+                            @foreach (var rarity in Enum.GetValues<PartRarity>())
+                            {
+                                <option value="@rarity">@rarity</option>
+                            }
+                        </select>
+                    </label>
                     @if (slot.Category is "Weapon melee" or "Weapon long range")
                     {
                         <label class="bonus-dmg">Bonus Damage
@@ -89,7 +104,7 @@
                             </select>
                         </label>
                     }
-                    <button class="btn small" @onclick="() => EditEquipped(equippedPart)">Edit this part</button>
+                    <button class="btn small" @onclick="() => EditEquipped(equippedPart)">Edit</button>
                 }
                 else
                 {
@@ -97,15 +112,97 @@
                     <span class="hint">not in your part list</span>
                 }
                 <label class="equip-pick">Equip
-                    <select value="@(slot.IsEmpty ? "" : slot.PartId.ToString())"
+                    <select value="@(slot.Part is { } sp ? CandidateIndexOf(sp).ToString() : "")"
                             @onchange="(e) => EquipFromPick(slot.Category, e)">
                         <option value="">(empty)</option>
-                        @foreach (var candidate in EquipCandidates(slot.Category))
+                        @{
+                            var candidates = EquipCandidates(slot.Category);
+                            var copyTotals = candidates.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.Count());
+                            var copyNumber = new Dictionary<int, int>();
+                        }
+                        @for (int ci = 0; ci < candidates.Count; ci++)
                         {
-                            <option value="@candidate.Id">@PartNames.GetDisplayName(candidate.Id) (Lv @candidate.Level)</option>
+                            var candidate = candidates[ci];
+                            copyNumber[candidate.Id] = copyNumber.TryGetValue(candidate.Id, out var prev) ? prev + 1 : 1;
+                            var suffix = copyTotals[candidate.Id] > 1 ? $" · copy {copyNumber[candidate.Id]}/{copyTotals[candidate.Id]}" : "";
+                            <option value="@ci">@($"{PartNames.GetDisplayName(candidate.Id)} (Lv {candidate.Level}{suffix})")</option>
                         }
                     </select>
                 </label>
+            </div>
+        }
+
+        @if (_currentPart is { } part)
+        {
+            <div class="part-editor">
+                <h3>Editing: @PartNames.GetDisplayName(part.Id) <span class="hint">(part @(_partIndex + 1))</span></h3>
+                <div class="grid2">
+                    @if (_showIds)
+                    {
+                        <label>ID <input type="number" value="@_partId" @onchange="OnPartIdChanged" /></label>
+                    }
+                    @if (PartCategories.For(part.Id) is "Weapon melee" or "Weapon long range")
+                    {
+                        <label>Bonus Damage <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
+                    }
+                    <label>Level
+                        <select value="@part.Level" @onchange="WriteLevel">
+                            @for (int lvl = 1; lvl <= 30; lvl++)
+                            {
+                                <option value="@lvl">@lvl</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Rarity
+                        <select value="@part.Rarity" @onchange="OnRarityChanged">
+                            @foreach (var rarity in Enum.GetValues<PartRarity>())
+                            {
+                                <option value="@rarity">@rarity</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+
+                <h4>Skills on this part</h4>
+                <p class="hint">
+                    Type a skill name to search and pick from the suggestions. Empty slots use <code>clear</code>.
+                    Adjust the value to tune strength.
+                </p>
+                <table class="abilities">
+                    <thead>
+                        <tr>
+                            <th>#</th><th>Skill</th><th>Value</th>
+                            @if (_showIds)
+                            {
+                                <th>ID</th>
+                            }
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Part.AbilityCount; i++)
+                        {
+                            var idx = i;
+                            <tr>
+                                <td>@(idx + 1)</td>
+                                <td><input list="ability-list" class="ability-pick" value="@_abilitySearch[idx]"
+                                            placeholder="search…" @onchange="(e) => PickAbility(idx, e)" /></td>
+                                <td><input type="number" step="0.01" value="@_abilityValues[idx]" @onchange="(e) => WriteAbilityValue(idx, e)" /></td>
+                                @if (_showIds)
+                                {
+                                    <td><input type="number" value="@_abilityIds[idx]" @onchange="(e) => WriteAbilityId(idx, e)" /></td>
+                                }
+                                <td><button class="btn small" @onclick="() => ClearAbility(idx)">clear</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <datalist id="ability-list">
+                    @foreach (var entry in AbilityNames.All.OrderBy(kv => kv.Key))
+                    {
+                        <option value="@entry.Value">@($"{entry.Value} ({entry.Key})")</option>
+                    }
+                </datalist>
             </div>
         }
     </div>
@@ -117,86 +214,12 @@
             <option value="@i">@($"{PartNames.GetDisplayName(_doc.Parts[i].Id)} (part {i + 1})")</option>
         }
     </select>
-
-    @if (_currentPart is not null)
-    {
-        <p><strong>@PartNames.GetDisplayName(_currentPart.Id)</strong></p>
-        <div class="grid2">
-            @if (_showIds)
-            {
-                <label>ID <input type="number" value="@_partId" @onchange="OnPartIdChanged" /></label>
-            }
-            @if (PartCategories.For(_currentPart.Id) is "Weapon melee" or "Weapon long range")
-            {
-                <label>Bonus Damage (Weapon DPS) <input type="number" value="@_partDps" @onchange="OnPartDpsChanged" /></label>
-            }
-            <label>Slot <input type="number" value="@_partSlot" @onchange="OnPartSlotChanged" /></label>
-            <label>Label
-                <select @bind="_partLabel">
-                    @foreach (var label in Enum.GetValues<PartLabel>())
-                    {
-                        <option value="@label">@label</option>
-                    }
-                </select>
-            </label>
-            <label>Level (1–30) <input type="number" min="1" max="30" value="@_partLevel" @onchange="WriteLevel" /></label>
-            <label>Rarity
-                <select @bind="_partRarity">
-                    @foreach (var rarity in Enum.GetValues<PartRarity>())
-                    {
-                        <option value="@rarity">@rarity</option>
-                    }
-                </select>
-            </label>
-        </div>
-
-        <p>
-            <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = _currentPart!.Level)">Apply level to all parts</button>
-            <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _partRarity)">Apply rarity to all parts</button>
-            <label class="toggle-ids"><input type="checkbox" @bind="_showIds" /> Show numeric IDs (advanced)</label>
-        </p>
-
-        <h3>Skills on this part</h3>
-        <p class="hint">
-            Type a skill name to search and pick from the suggestions. Empty slots use <code>clear</code>.
-            Adjust the value to tune strength.
-        </p>
-        <table class="abilities">
-            <thead>
-                <tr>
-                    <th>#</th><th>Skill</th><th>Value</th>
-                    @if (_showIds)
-                    {
-                        <th>ID</th>
-                    }
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @for (int i = 0; i < Part.AbilityCount; i++)
-                {
-                    var idx = i;
-                    <tr>
-                        <td>@(idx + 1)</td>
-                        <td><input list="ability-list" class="ability-pick" value="@_abilitySearch[idx]"
-                                    placeholder="search…" @onchange="(e) => PickAbility(idx, e)" /></td>
-                        <td><input type="number" step="0.01" value="@_abilityValues[idx]" @onchange="(e) => WriteAbilityValue(idx, e)" /></td>
-                        @if (_showIds)
-                        {
-                            <td><input type="number" value="@_abilityIds[idx]" @onchange="(e) => WriteAbilityId(idx, e)" /></td>
-                        }
-                        <td><button class="btn small" @onclick="() => ClearAbility(idx)">clear</button></td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        <datalist id="ability-list">
-            @foreach (var entry in AbilityNames.All.OrderBy(kv => kv.Key))
-            {
-                <option value="@entry.Value">@($"{entry.Value} ({entry.Key})")</option>
-            }
-        </datalist>
-    }
+    <p class="hint">Picking a part loads it into the editor above.</p>
+    <p>
+        <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = _currentPart!.Level)">Apply level to all parts</button>
+        <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _currentPart!.Rarity)">Apply rarity to all parts</button>
+        <label class="toggle-ids"><input type="checkbox" @bind="_showIds" /> Show numeric IDs (advanced)</label>
+    </p>
 }
 
     <h2>EX skill proficiency</h2>
@@ -257,10 +280,6 @@
 
     private string _partId = "";
     private string _partDps = "";
-    private string _partSlot = "";
-    private PartLabel _partLabel;
-    private string _partLevel = "1";
-    private PartRarity _partRarity;
     private string[] _abilityIds = Enumerable.Repeat("0", Part.AbilityCount).ToArray();
     private string[] _abilityValues = Enumerable.Repeat("0", Part.AbilityCount).ToArray();
     private string[] _abilitySearch = Enumerable.Repeat("", Part.AbilityCount).ToArray();
@@ -302,6 +321,18 @@
         return list;
     }
 
+    private int CandidateIndexOf(Part part)
+    {
+        var category = PartCategories.For(part.Id) ?? "";
+        var candidates = EquipCandidates(category);
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            if (ReferenceEquals(candidates[i], part))
+                return i;
+        }
+        return -1;
+    }
+
     private void EquipFromPick(string category, ChangeEventArgs e)
     {
         if (_doc is null)
@@ -309,17 +340,41 @@
 
         var text = e.Value?.ToString();
         Part? part = null;
-        if (!string.IsNullOrEmpty(text) && int.TryParse(text, out var id))
-            part = EquipCandidates(category).FirstOrDefault(p => p.Id == id);
+        if (!string.IsNullOrEmpty(text) && int.TryParse(text, out var index))
+        {
+            var candidates = EquipCandidates(category);
+            if (index >= 0 && index < candidates.Count)
+                part = candidates[index];
+        }
 
         if (!_doc.TrySetEquipped(category, part))
             return;
 
         _equipCandidateCache.Clear();
         _equip = _doc.GetEquippedParts();
+        if (part is not null)
+            EditEquipped(part);
         SetStatus(part is null
             ? $"{category}: unequipped. Save to write it out."
-            : $"{category}: equipped '{PartNames.GetDisplayName(part.Id)}' (Lv {part.Level}). Save to write it out.", false);
+            : $"{category}: equipped '{PartNames.GetDisplayName(part.Id)}' (Lv {part.Level}), loaded into the editor. Save to write it out.", false);
+    }
+
+    private void WriteCardLevel(Part part, ChangeEventArgs e)
+    {
+        if (byte.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v))
+            part.Level = v;
+    }
+
+    private void WriteCardRarity(Part part, ChangeEventArgs e)
+    {
+        if (Enum.TryParse<PartRarity>(e.Value?.ToString(), out var rarity))
+            part.Rarity = rarity;
+    }
+
+    private void OnRarityChanged(ChangeEventArgs e)
+    {
+        if (_currentPart is { } part && Enum.TryParse<PartRarity>(e.Value?.ToString(), out var rarity))
+            part.Rarity = rarity;
     }
     private IReadOnlyList<EquippedPart> _equip = [];
 
@@ -337,7 +392,7 @@
             {
                 _partIndex = i;
                 RefreshPartFields();
-                SetStatus($"Editing '{PartNames.GetDisplayName(part.Id)}' (part {i + 1}) — use the part editor below.", false);
+                SetStatus($"Editing '{PartNames.GetDisplayName(part.Id)}' (part {i + 1}) — editor is right above.", false);
                 return;
             }
         }
@@ -471,10 +526,6 @@
 
         _partId = part.Id.ToString(CultureInfo.InvariantCulture);
         _partDps = part.WeaponDps.ToString(CultureInfo.InvariantCulture);
-        _partSlot = part.Slot.ToString(CultureInfo.InvariantCulture);
-        _partLabel = part.Label;
-        _partLevel = part.Level.ToString(CultureInfo.InvariantCulture);
-        _partRarity = part.Rarity;
         _abilityIds = Enumerable.Range(0, Part.AbilityCount)
             .Select(i => part.GetAbilityId(i).ToString(CultureInfo.InvariantCulture))
             .ToArray();
@@ -514,12 +565,6 @@
     {
         if (_currentPart is { } part && TryShort(e.Value?.ToString(), out var v))
             part.WeaponDps = v;
-    }
-
-    private void OnPartSlotChanged(ChangeEventArgs e)
-    {
-        if (_currentPart is { } part && TryShort(e.Value?.ToString(), out var v))
-            part.Slot = v;
     }
 
     private void WriteRank(ChangeEventArgs e)
