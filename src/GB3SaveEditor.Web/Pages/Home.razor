@@ -143,6 +143,10 @@
                                 </select>
                             </label>
                         }
+                        <p class="apply-all">
+                            <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = _currentPart!.Level)">Apply level to all parts</button>
+                            <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _currentPart!.Rarity)">Apply rarity to all parts</button>
+                        </p>
                     </div>
                     <div class="editor-right">
                         <h4>Skills on this part</h4>
@@ -200,8 +204,6 @@
     </select>
     <p class="hint">Picking a part loads it into the editor above.</p>
     <p>
-        <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = _currentPart!.Level)">Apply level to all parts</button>
-        <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _currentPart!.Rarity)">Apply rarity to all parts</button>
         <label class="toggle-ids"><input type="checkbox" @bind="_showIds" /> Show numeric IDs (advanced)</label>
     </p>
 }

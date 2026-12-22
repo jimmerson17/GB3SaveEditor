@@ -241,3 +241,6 @@ label.lvl-pick select { padding: 2px 4px; }
 @media (max-width: 900px) {
     .editor-cols { grid-template-columns: 1fr; }
 }
+
+.apply-all { margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.apply-all .btn { width: 100%; }
