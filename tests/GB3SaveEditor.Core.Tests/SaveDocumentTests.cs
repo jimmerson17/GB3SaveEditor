@@ -272,15 +272,6 @@ public class SaveDocumentTests
     }
 
     [Fact]
-    public void ProficiencyNames_KnowConfirmedEntriesAndNullOtherwise()
-    {
-        Assert.Equal("Full Burst", ProficiencyNames.GetName(56));
-        Assert.Equal("Quad Slicer", ProficiencyNames.GetName(59));
-        Assert.Null(ProficiencyNames.GetName(58));
-        Assert.Null(ProficiencyNames.GetName(0));
-    }
-
-    [Fact]
     public void PartCategories_MapIdsToSlots()
     {
         Assert.Equal("Weapon long range", PartCategories.For(10502));   // Mega Gatling Gun

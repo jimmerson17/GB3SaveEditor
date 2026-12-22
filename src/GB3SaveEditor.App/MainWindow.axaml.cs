@@ -315,9 +315,9 @@ public partial class MainWindow : Window
             int capturedValue = value;
             int percent = (int)Math.Round(100.0 * value / ProficiencyBarMax);
 
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("110,180,150,Auto") };
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("110,180,100,Auto,Auto") };
 
-            var label = new TextBlock { Text = ProficiencyNames.GetName(entry) is { } profName ? $"{profName} (#{entry + 1})" : $"Skill #{entry + 1}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            var label = new TextBlock { Text = $"Entry #{entry + 1}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             Grid.SetColumn(label, 0);
 
             var bar = new ProgressBar
@@ -330,13 +330,27 @@ public partial class MainWindow : Window
             };
             Grid.SetColumn(bar, 1);
 
-            var readout = new TextBlock
+            var valueBox = new TextBox
             {
-                Text = $"{value} (~{percent}% full)",
+                Text = value.ToString(),
+                Width = 80,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(10, 0, 10, 0),
+                Margin = new Thickness(10, 0, 4, 0),
             };
-            Grid.SetColumn(readout, 2);
+            Grid.SetColumn(valueBox, 2);
+
+            var setButton = new Button { Content = "set", Padding = new Thickness(8, 2), Margin = new Thickness(0, 0, 8, 0) };
+            setButton.Click += (_, _) =>
+            {
+                if (_doc is null)
+                    return;
+                if (int.TryParse(valueBox.Text, out int newValue))
+                {
+                    _doc.SetProficiency(entry, newValue);
+                    RefreshProficiency();
+                }
+            };
+            Grid.SetColumn(setButton, 3);
 
             var button = new Button { Content = "Mark mastered", Padding = new Thickness(8, 2) };
             button.Click += (_, _) =>
@@ -347,11 +361,12 @@ public partial class MainWindow : Window
                 RefreshProficiency();
                 SetStatus($"Marked skill #{entry + 1} (was {capturedValue}, ~{percent}%) as mastered. Save as... to write it out.", false);
             };
-            Grid.SetColumn(button, 3);
+            Grid.SetColumn(button, 4);
 
             row.Children.Add(label);
             row.Children.Add(bar);
-            row.Children.Add(readout);
+            row.Children.Add(valueBox);
+            row.Children.Add(setButton);
             row.Children.Add(button);
             ProficiencyRows.Children.Add(row);
         }

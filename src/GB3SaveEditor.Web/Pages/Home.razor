@@ -199,32 +199,24 @@
     <h2>EX skill proficiency</h2>
     <p class="hint">
         Mastered: @_profMastered · In progress: @_profInProgress.Count.
-        Match a bar percentage to the bars you see in-game to identify a skill, then mark it mastered
-        (bar max is an estimate of ~1650).
+        Entries are tied to your build's EX action slots: new part pulls and re-slotting reorder this table,
+        so an entry number does not identify the same skill forever. To find an entry's skill, use just one
+        EX action in game, reload the save here, and the entry whose value grew is that action.
+        Set a value to -1 to mark mastered (bar max is an estimate of ~1650).
     </p>
     <table class="abilities">
-        <thead><tr><th>Skill entry</th><th>Bar</th><th>Proficiency</th><th></th></tr></thead>
+        <thead><tr><th>Entry</th><th>Bar</th><th>Proficiency</th><th></th></tr></thead>
         <tbody>
             @foreach (var (entry, value) in _profInProgress)
             {
                 var percent = (int)Math.Round(100.0 * value / ProficiencyBarMax);
-                var profName = ProficiencyNames.GetName(entry);
                 <tr>
-                    <td>
-                        @if (profName is not null)
-                        {
-                            <strong>@profName</strong> <span class="hint">(entry @(entry + 1))</span>
-                        }
-                        else
-                        {
-                            <span>Entry @(entry + 1) <span class="hint">(unidentified)</span></span>
-                        }
-                    </td>
+                    <td>Entry @(entry + 1)</td>
                     <td>
                         <div class="pbar"><div class="fill" style="width:@percent%"></div></div>
                         <span class="pct">~@percent%</span>
                     </td>
-                    <td>@value</td>
+                    <td><input type="number" value="@value" @onchange="(e) => WriteProficiency(entry, e)" /></td>
                     <td><button class="btn small" @onclick="() => MarkMastered(entry, value)">mark mastered</button></td>
                 </tr>
             }
@@ -412,6 +404,21 @@
         _doc.MarkProficiencyMastered(entry);
         RefreshProficiency();
         SetStatus($"Marked skill #{entry + 1} (was {previousValue}) as mastered. Tune the value, then Save.", false);
+    }
+
+    private void WriteProficiency(int entry, ChangeEventArgs e)
+    {
+        if (_doc is null)
+            return;
+        if (!int.TryParse(e.Value?.ToString(), out int value))
+        {
+            SetStatus($"Not a number for entry #{entry + 1}; left unchanged.", true);
+            RefreshProficiency();
+            return;
+        }
+        _doc.SetProficiency(entry, value);
+        RefreshProficiency();
+        SetStatus($"Entry #{entry + 1} proficiency set to {value}. Save to write it out.", false);
     }
 
     private async Task LoadFileAsync(InputFileChangeEventArgs e)
