@@ -83,8 +83,8 @@
                                     @onchange="(e) => WriteDamageType(equippedPart, slot.Category, e)">
                                 <option value="ff">Bonus Damage</option>
                                 <option value="01">Prominence Damage</option>
-                                <option value="02">Brinicle Damage*</option>
-                                <option value="03">Pulse Damage*</option>
+                                <option value="02">Brinicle Damage</option>
+                                <option value="03">Pulse Damage</option>
                                 <option value="04">Dissolve Damage</option>
                             </select>
                         </label>
@@ -94,46 +94,11 @@
                 else
                 {
                     <strong>@PartNames.GetDisplayName(slot.PartId)</strong>
-                    <span class="hint">option equipment (stats edited per-build in game)</span>
+                    <span class="hint">not in your part list</span>
                 }
             </div>
         }
     </div>
-
-    <h2>EX skill proficiency</h2>
-    <p class="hint">
-        Mastered: @_profMastered · In progress: @_profInProgress.Count.
-        Match a bar percentage to the bars you see in-game to identify a skill, then mark it mastered
-        (bar max is an estimate of ~1650).
-    </p>
-    <table class="abilities">
-        <thead><tr><th>Skill entry</th><th>Bar</th><th>Proficiency</th><th></th></tr></thead>
-        <tbody>
-            @foreach (var (entry, value) in _profInProgress)
-            {
-                var percent = (int)Math.Round(100.0 * value / ProficiencyBarMax);
-                var profName = ProficiencyNames.GetName(entry);
-                <tr>
-                    <td>
-                        @if (profName is not null)
-                        {
-                            <strong>@profName</strong> <span class="hint">(entry @(entry + 1))</span>
-                        }
-                        else
-                        {
-                            <span>Entry @(entry + 1) <span class="hint">(unidentified)</span></span>
-                        }
-                    </td>
-                    <td>
-                        <div class="pbar"><div class="fill" style="width:@percent%"></div></div>
-                        <span class="pct">~@percent%</span>
-                    </td>
-                    <td>@value</td>
-                    <td><button class="btn small" @onclick="() => MarkMastered(entry, value)">mark mastered</button></td>
-                </tr>
-            }
-        </tbody>
-    </table>
 
     <h2>Parts (@_doc.Parts.Count total)</h2>
     <select value="@_partIndex" @onchange="SelectPart">
@@ -221,6 +186,41 @@
     }
 }
 
+    <h2>EX skill proficiency</h2>
+    <p class="hint">
+        Mastered: @_profMastered · In progress: @_profInProgress.Count.
+        Match a bar percentage to the bars you see in-game to identify a skill, then mark it mastered
+        (bar max is an estimate of ~1650).
+    </p>
+    <table class="abilities">
+        <thead><tr><th>Skill entry</th><th>Bar</th><th>Proficiency</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var (entry, value) in _profInProgress)
+            {
+                var percent = (int)Math.Round(100.0 * value / ProficiencyBarMax);
+                var profName = ProficiencyNames.GetName(entry);
+                <tr>
+                    <td>
+                        @if (profName is not null)
+                        {
+                            <strong>@profName</strong> <span class="hint">(entry @(entry + 1))</span>
+                        }
+                        else
+                        {
+                            <span>Entry @(entry + 1) <span class="hint">(unidentified)</span></span>
+                        }
+                    </td>
+                    <td>
+                        <div class="pbar"><div class="fill" style="width:@percent%"></div></div>
+                        <span class="pct">~@percent%</span>
+                    </td>
+                    <td>@value</td>
+                    <td><button class="btn small" @onclick="() => MarkMastered(entry, value)">mark mastered</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
 @code {
     private static readonly string[] PlasticNames =
         ["Plastic Low", "Plastic Med", "Plastic High", "HP Plastic Low", "HP Plastic Med", "HP Plastic High"];
@@ -268,9 +268,9 @@
         ["Legs"] = ["Legs"],
         ["Body"] = ["Body"],
         ["Back"] = ["Backpack"],
-        ["Weapon melee"] = ["Weapon melee 1", "Weapon melee 2"],
+        ["Weapon melee"] = ["Weapon melee"],
         ["Shield"] = ["Shield"],
-        ["Weapon long range"] = ["Weapon long-range 1", "Weapon long-range 2", "Weapon long-range 3", "Weapon long-range 4"],
+        ["Weapon long range"] = ["Weapon long range"],
     };
 
     private string _equipTab = EquipTabs[0];

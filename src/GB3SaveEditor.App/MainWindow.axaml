@@ -60,15 +60,6 @@
                     </TabControl>
                 </Expander>
 
-                <Expander Header="EX skill proficiency" IsExpanded="False">
-                    <StackPanel Spacing="8" Margin="6">
-                        <TextBlock x:Name="TxtProfSummary" Foreground="Gray" />
-                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="Gray"
-                                   Text="Each in-progress skill shows its accumulated proficiency and bar fill (bar max is an estimate of ~1650). Match the percentage to the bars you see in-game to identify a skill, then mark it mastered." />
-                        <StackPanel x:Name="ProficiencyRows" Spacing="4" />
-                    </StackPanel>
-                </Expander>
-
                 <Expander Header="Parts" IsExpanded="True">
                     <StackPanel Spacing="10" Margin="6">
                         <StackPanel Orientation="Horizontal" Spacing="10">
@@ -104,6 +95,15 @@
                         <Grid x:Name="AbilityGrid" ColumnDefinitions="Auto,320,90,Auto,10,90" />
                     </StackPanel>
                 </Expander>
+                <Expander Header="EX skill proficiency" IsExpanded="False">
+                    <StackPanel Spacing="8" Margin="6">
+                        <TextBlock x:Name="TxtProfSummary" Foreground="Gray" />
+                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="Gray"
+                                   Text="Each in-progress skill shows its accumulated proficiency and bar fill (bar max is an estimate of ~1650). Match the percentage to the bars you see in-game to identify a skill, then mark it mastered." />
+                        <StackPanel x:Name="ProficiencyRows" Spacing="4" />
+                    </StackPanel>
+                </Expander>
+
 
             </StackPanel>
         </ScrollViewer>

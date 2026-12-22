@@ -28,8 +28,12 @@ public sealed class SaveDocument
     private static readonly string[] BodySlotCategories = { "Head", "Body", "Arms", "Legs", "Backpack" };
     private static readonly string[] WeaponSlotCategories =
     {
-        "Weapon melee 1", "Weapon melee 2", "Shield",
-        "Weapon long-range 1", "Weapon long-range 2", "Weapon long-range 3", "Weapon long-range 4"
+        // Slot order proven by user save 5 + in-game confirmation: slot 0 holds
+        // Mega Gatling Gun (a long-range weapon), slot 1 Heat Shotel (melee),
+        // slot 2 the equipped shield, slots 3-6 the option long-range equipment
+        // (MPC/Rail/Beam), which has no part stats and is hidden from the UI.
+        "Weapon long range", "Weapon melee", "Shield",
+        "Option equipment 1", "Option equipment 2", "Option equipment 3", "Option equipment 4"
     };
 
     public const int PlasticCount = 6;

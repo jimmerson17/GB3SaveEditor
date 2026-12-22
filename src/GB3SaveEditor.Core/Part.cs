@@ -67,11 +67,10 @@ public sealed class Part
     }
 
     // Byte at record +0x0B selects which damage label the game prints for the
-    // WeaponDps value. Confirmed from user-verified saves: FF = "Bonus Damage"
-    // (Armor Schneider 500), 01 = "Prominence Damage" (Beam Cannon (Serpent) 700,
-    // Beam Gun 700), 04 = "Dissolve Damage" (Beam Gun 800). 02/03 match the order of
-    // "Brinicle damage"/"Pulse damage" in the game's name table and are unverified
-    // against an in-game label; unknown values render whatever label the game maps.
+    // WeaponDps value. All five values confirmed in-game against user-edited saves:
+    // FF = "Bonus Damage" (Armor Schneider 500), 01 = "Prominence Damage",
+    // 02 = "Brinicle Damage", 03 = "Pulse Damage" (both verified by changing two
+    // weapons in-game and seeing the new name + value render), 04 = "Dissolve Damage".
     public const byte DamageTypeBonus = 0xFF;
     public const byte DamageTypeProminence = 0x01;
     public const byte DamageTypeBrinicle = 0x02;

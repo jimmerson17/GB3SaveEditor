@@ -163,13 +163,13 @@ public class SaveDocumentTests
         Assert.NotNull(head.Part);
         Assert.Equal((byte)5, head.Part!.Level);
 
-        var melee2 = slots[6];
-        Assert.Equal("Weapon melee 2", melee2.Category);
-        Assert.Equal(11202, melee2.PartId);
-        Assert.Equal((short)804, melee2.SlotKey);
-        Assert.NotNull(melee2.Part);
-        Assert.Equal((short)804, melee2.Part!.Slot);
-        Assert.Equal((byte)9, melee2.Part.Level);
+        var melee = slots[6];
+        Assert.Equal("Weapon melee", melee.Category);
+        Assert.Equal(11202, melee.PartId);
+        Assert.Equal((short)804, melee.SlotKey);
+        Assert.NotNull(melee.Part);
+        Assert.Equal((short)804, melee.Part!.Slot);
+        Assert.Equal((byte)9, melee.Part.Level);
     }
 
     [Fact]
@@ -180,10 +180,11 @@ public class SaveDocumentTests
         Assert.True(slots[2].IsEmpty);              // arms: id -1
         Assert.True(slots[1].Part is null);         // body: id not owned
         Assert.Equal((short)179, slots[1].SlotKey);
-        Assert.True(slots[8].Part is null);        // long-range option part not in parts array
+        Assert.True(slots[8].Part is null);        // option equipment part not in parts array
         Assert.False(slots[8].IsEmpty);
-        Assert.Equal("Weapon long-range 1", slots[8].Category);
-        Assert.Equal("Weapon long-range 4", slots[12 - 1].Category);
+        Assert.Equal("Option equipment 1", slots[8].Category);
+        Assert.Equal("Weapon long range", slots[5].Category);
+        Assert.Equal("Option equipment 4", slots[12 - 1].Category);
         Assert.True(slots[11].IsEmpty);
     }
 

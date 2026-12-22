@@ -162,10 +162,13 @@ public partial class MainWindow : Window
 
         foreach (EquippedPart slot in _doc!.GetEquippedParts())
         {
+            if (slot.Category.StartsWith("Option equipment"))
+                continue; // option long-range equipment has no part stats; hidden by design
+
             StackPanel target = slot.Category switch
             {
-                "Weapon melee 1" or "Weapon melee 2" => EquipMeleePanel,
-                _ when slot.Category.StartsWith("Weapon long-range") => EquipLongPanel,
+                "Weapon melee" => EquipMeleePanel,
+                "Weapon long range" => EquipLongPanel,
                 _ => panels[slot.Category],
             };
 
@@ -173,7 +176,7 @@ public partial class MainWindow : Window
                 ? $"{slot.Category}: (empty)"
                 : slot.Part is { } equipped
                     ? $"{slot.Category}: {PartNames.GetDisplayName(equipped.Id)}  —  Lv {equipped.Level}, {equipped.Rarity}"
-                    : $"{slot.Category}: {PartNames.GetDisplayName(slot.PartId)}  (option equipment)";
+                    : $"{slot.Category}: {PartNames.GetDisplayName(slot.PartId)}  (not in part list)";
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
@@ -201,8 +204,8 @@ public partial class MainWindow : Window
                     var typeBox = new ComboBox { Width = 170 };
                     typeBox.Items.Add(("Bonus Damage", Part.DamageTypeBonus));
                     typeBox.Items.Add(("Prominence Damage", Part.DamageTypeProminence));
-                    typeBox.Items.Add(("Brinicle Damage*", Part.DamageTypeBrinicle));
-                    typeBox.Items.Add(("Pulse Damage*", Part.DamageTypePulse));
+                    typeBox.Items.Add(("Brinicle Damage", Part.DamageTypeBrinicle));
+                    typeBox.Items.Add(("Pulse Damage", Part.DamageTypePulse));
                     typeBox.Items.Add(("Dissolve Damage", Part.DamageTypeDissolve));
                     foreach (var item in typeBox.Items)
                         if (item is ValueTuple<string, byte> tuple && tuple.Item2 == part.DamageTypeLabel)
