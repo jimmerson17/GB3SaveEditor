@@ -141,6 +141,7 @@ public partial class MainWindow : Window
             RefreshPartFields();
             RefreshProficiency();
             BuildEquipped();
+            LoadTabPart();
         }
         finally
         {
@@ -149,6 +150,40 @@ public partial class MainWindow : Window
     }
 
     private const double ProficiencyBarMax = 1650; // estimated bar maximum, measured from screenshots
+
+    private static readonly Dictionary<string, string> EquipTabCategory = new()
+    {
+        ["Arms"] = "Arms",
+        ["Head"] = "Head",
+        ["Legs"] = "Legs",
+        ["Body"] = "Body",
+        ["Back"] = "Backpack",
+        ["Weapon melee"] = "Weapon melee",
+        ["Shield"] = "Shield",
+        ["Weapon long range"] = "Weapon long range",
+    };
+
+    private void OnEquipTabSelectionChanged(object? sender, SelectionChangedEventArgs e) => LoadTabPart();
+
+    // Default the part editor to the equipped part of the visible tab.
+    private void LoadTabPart()
+    {
+        if (_doc is null || EquipTabControl.SelectedItem is not TabItem item)
+            return;
+        if (!EquipTabCategory.TryGetValue(item.Header?.ToString() ?? "", out string category))
+            return;
+        var part = _doc.GetEquippedParts().FirstOrDefault(s => s.Category == category)?.Part;
+        if (part is null)
+            return;
+        for (int i = 0; i < _doc.Parts.Count; i++)
+        {
+            if (ReferenceEquals(_doc.Parts[i], part))
+            {
+                CmbParts.SelectedIndex = i;
+                break;
+            }
+        }
+    }
 
     private void BuildEquipped()
     {

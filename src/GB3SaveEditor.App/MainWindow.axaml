@@ -48,7 +48,7 @@
                 </Expander>
 
                 <Expander Header="Currently equipped" IsExpanded="True">
-                    <TabControl Margin="6" MinHeight="180">
+                    <TabControl x:Name="EquipTabControl" Margin="6" MinHeight="180" SelectionChanged="OnEquipTabSelectionChanged">
                         <TabItem Header="Arms"><StackPanel x:Name="EquipArmsPanel" Spacing="4" Margin="4" /></TabItem>
                         <TabItem Header="Head"><StackPanel x:Name="EquipHeadPanel" Spacing="4" Margin="4" /></TabItem>
                         <TabItem Header="Legs"><StackPanel x:Name="EquipLegsPanel" Spacing="4" Margin="4" /></TabItem>

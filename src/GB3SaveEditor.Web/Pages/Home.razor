@@ -51,12 +51,12 @@
         }
     </div>
 
-    <h2>Equipped parts</h2>
-    <p class="hint">Your active garage build. Pick a tab, choose a part in Equip to swap it, or <b>Edit</b> to load it into the editor.</p>
+    <h2>Equipped parts <span class="hint">(@_doc.Parts.Count parts total)</span></h2>
+    <p class="hint">Your active garage build. Pick a tab — the editor loads that slot's part; the Equip picker swaps it, <b>Edit</b> reloads it.</p>
     <div class="tabs">
         @foreach (var tab in EquipTabs)
         {
-            <button class="tab @(tab == _equipTab ? "active" : "")" @onclick="() => _equipTab = tab">@tab</button>
+            <button class="tab @(tab == _equipTab ? "active" : "")" @onclick="() => SelectEquipTab(tab)">@tab</button>
         }
     </div>
     <div class="tab-panel">
@@ -146,6 +146,7 @@
                         <p class="apply-all">
                             <button class="btn small" @onclick="() => ApplyToAll(p => p.Level = _currentPart!.Level)">Apply level to all parts</button>
                             <button class="btn small" @onclick="() => ApplyToAll(p => p.Rarity = _currentPart!.Rarity)">Apply rarity to all parts</button>
+                            <label class="toggle-ids"><input type="checkbox" @bind="_showIds" /> Show numeric IDs (advanced)</label>
                         </p>
                     </div>
                     <div class="editor-right">
@@ -194,18 +195,6 @@
             </div>
         }
     </div>
-
-    <h2>Parts (@_doc.Parts.Count total)</h2>
-    <select value="@_partIndex" @onchange="SelectPart">
-        @for (int i = 0; i < _doc.Parts.Count; i++)
-        {
-            <option value="@i">@($"{PartNames.GetDisplayName(_doc.Parts[i].Id)} (part {i + 1})")</option>
-        }
-    </select>
-    <p class="hint">Picking a part loads it into the editor above.</p>
-    <p>
-        <label class="toggle-ids"><input type="checkbox" @bind="_showIds" /> Show numeric IDs (advanced)</label>
-    </p>
 }
 
     <h2>EX skill proficiency</h2>
@@ -292,6 +281,32 @@
     };
 
     private string _equipTab = EquipTabs[0];
+
+    private void SelectEquipTab(string tab)
+    {
+        _equipTab = tab;
+        LoadTabPart();
+    }
+
+    // Default the editor to the equipped part of the visible tab.
+    private void LoadTabPart()
+    {
+        if (_doc is null)
+            return;
+        var slot = EquipSlots(_equipTab).FirstOrDefault(s => s.Part is not null);
+        if (slot?.Part is { } part)
+        {
+            for (int i = 0; i < _doc.Parts.Count; i++)
+            {
+                if (ReferenceEquals(_doc.Parts[i], part))
+                {
+                    _partIndex = i;
+                    RefreshPartFields();
+                    return;
+                }
+            }
+        }
+    }
 
     private readonly Dictionary<string, IReadOnlyList<Part>> _equipCandidateCache = new();
 
@@ -490,6 +505,7 @@
         RefreshProficiency();
         _equipCandidateCache.Clear();
         _equip = _doc.GetEquippedParts();
+        LoadTabPart();
     }
 
     private void RefreshPartFields()
@@ -509,12 +525,6 @@
         _abilitySearch = Enumerable.Range(0, Part.AbilityCount)
             .Select(i => SkillText(part.GetAbilityId(i)))
             .ToArray();
-    }
-
-    private void SelectPart(ChangeEventArgs e)
-    {
-        _partIndex = int.Parse(e.Value!.ToString()!, CultureInfo.InvariantCulture);
-        RefreshPartFields();
     }
 
     private void OnCreditsChanged(ChangeEventArgs e)
