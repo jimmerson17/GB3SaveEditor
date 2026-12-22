@@ -221,3 +221,23 @@ p.error { color: #b91c1c; }
 .part-editor h4 { margin: 14px 0 4px; font-size: 0.95rem; }
 label.lvl-pick { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
 label.lvl-pick select { padding: 2px 4px; }
+
+.editor-cols {
+    display: grid;
+    grid-template-columns: minmax(230px, 280px) 1fr;
+    gap: 20px;
+    align-items: start;
+}
+.editor-left label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.editor-left label select,
+.editor-left label input { flex: 1; min-width: 0; }
+.editor-right { min-width: 0; }
+@media (max-width: 900px) {
+    .editor-cols { grid-template-columns: 1fr; }
+}

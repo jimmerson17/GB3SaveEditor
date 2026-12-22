@@ -34,6 +34,13 @@ public partial class MainWindow : Window
         InitializeComponent();
         _plasticControls = [NumPlasticLow, NumPlasticMed, NumPlasticHigh, NumHpPlasticLow, NumHpPlasticMed, NumHpPlasticHigh];
         CmbRarity.ItemsSource = Enum.GetValues<PartRarity>();
+        for (byte lvl = 1; lvl <= 30; lvl++)
+            CmbLevel.Items.Add(lvl);
+        CmbDamageType.Items.Add(("Bonus Damage", Part.DamageTypeBonus));
+        CmbDamageType.Items.Add(("Prominence Damage", Part.DamageTypeProminence));
+        CmbDamageType.Items.Add(("Brinicle Damage", Part.DamageTypeBrinicle));
+        CmbDamageType.Items.Add(("Pulse Damage", Part.DamageTypePulse));
+        CmbDamageType.Items.Add(("Dissolve Damage", Part.DamageTypeDissolve));
 
         BuildAbilityGrid();
         WireHandlers();
@@ -193,69 +200,6 @@ public partial class MainWindow : Window
                     }
                 }
 
-                row.Children.Add(new TextBlock { Text = "Level", VerticalAlignment = VerticalAlignment.Center });
-                var levelBox = new ComboBox { Width = 70 };
-                for (int lvl = 1; lvl <= 30; lvl++)
-                    levelBox.Items.Add((byte)lvl);
-                levelBox.SelectedItem = part.Level;
-                if (levelBox.SelectedItem is null)
-                    levelBox.SelectedIndex = 0;
-                levelBox.SelectionChanged += (_, _) =>
-                {
-                    if (levelBox.SelectedItem is byte chosen)
-                        part.Level = chosen;
-                };
-                row.Children.Add(levelBox);
-
-                row.Children.Add(new TextBlock { Text = "Rarity", VerticalAlignment = VerticalAlignment.Center });
-                var rarityBox = new ComboBox { Width = 110 };
-                foreach (PartRarity rarity in Enum.GetValues<PartRarity>())
-                    rarityBox.Items.Add(rarity);
-                rarityBox.SelectedItem = part.Rarity;
-                rarityBox.SelectionChanged += (_, _) =>
-                {
-                    if (rarityBox.SelectedItem is PartRarity chosen)
-                        part.Rarity = chosen;
-                };
-                row.Children.Add(rarityBox);
-
-                if (slot.Category is "Weapon melee" or "Weapon long range")
-                {
-                    row.Children.Add(new TextBlock { Text = "Bonus Damage", VerticalAlignment = VerticalAlignment.Center });
-                    var dpsBox = new NumericUpDown
-                    {
-                        Minimum = 0,
-                        Maximum = 32767,
-                        Value = part.WeaponDps,
-                        Width = 90,
-                    };
-                    dpsBox.ValueChanged += (_, _) =>
-                    {
-                        if (dpsBox.Value is { } val)
-                            part.WeaponDps = (short)Math.Clamp((int)Math.Round(val), 0, 32767);
-                    };
-                    row.Children.Add(dpsBox);
-
-                    row.Children.Add(new TextBlock { Text = "Damage label", VerticalAlignment = VerticalAlignment.Center });
-                    var typeBox = new ComboBox { Width = 170 };
-                    typeBox.Items.Add(("Bonus Damage", Part.DamageTypeBonus));
-                    typeBox.Items.Add(("Prominence Damage", Part.DamageTypeProminence));
-                    typeBox.Items.Add(("Brinicle Damage", Part.DamageTypeBrinicle));
-                    typeBox.Items.Add(("Pulse Damage", Part.DamageTypePulse));
-                    typeBox.Items.Add(("Dissolve Damage", Part.DamageTypeDissolve));
-                    foreach (var item in typeBox.Items)
-                        if (item is ValueTuple<string, byte> tuple && tuple.Item2 == part.DamageTypeLabel)
-                            typeBox.SelectedItem = item;
-                    if (typeBox.SelectedItem is null)
-                        typeBox.SelectedIndex = 0;
-                    typeBox.SelectionChanged += (_, _) =>
-                    {
-                        if (typeBox.SelectedItem is ValueTuple<string, byte> chosen)
-                            part.DamageTypeLabel = chosen.Item2;
-                    };
-                    row.Children.Add(typeBox);
-                }
-
                 var editButton = new Button { Content = "Edit" };
                 editButton.Click += (_, _) => CmbParts.SelectedIndex = partIndex;
                 row.Children.Add(editButton);
@@ -392,7 +336,17 @@ public partial class MainWindow : Window
             bool weaponDps = PartCategories.For(part.Id) is "Weapon melee" or "Weapon long range";
             LblPartDps.IsVisible = weaponDps;
             TxtPartDps.IsVisible = weaponDps;
-            NumLevel.Value = part.Level;
+            LblDamageType.IsVisible = weaponDps;
+            CmbDamageType.IsVisible = weaponDps;
+            CmbDamageType.SelectedItem = null;
+            foreach (var item in CmbDamageType.Items)
+                if (item is ValueTuple<string, byte> tuple && tuple.Item2 == part.DamageTypeLabel)
+                    CmbDamageType.SelectedItem = item;
+            if (CmbDamageType.SelectedItem is null)
+                CmbDamageType.SelectedIndex = 0;
+            CmbLevel.SelectedItem = part.Level;
+            if (CmbLevel.SelectedItem is null)
+                CmbLevel.SelectedIndex = 0;
             CmbRarity.SelectedItem = part.Rarity;
 
             for (int i = 0; i < Part.AbilityCount; i++)
@@ -553,11 +507,17 @@ public partial class MainWindow : Window
                 part.Rarity = rarity;
         };
 
-        NumLevel.GetObservable(NumericUpDown.ValueProperty).Subscribe(new LambdaObserver<decimal?>((decimal? value) =>
+        CmbLevel.SelectionChanged += (_, _) =>
         {
-            if (!_suppress && CurrentPart is { } part && value is not null)
-                part.Level = (byte)decimal.Clamp(value.Value, byte.MinValue, byte.MaxValue);
-        }));
+            if (!_suppress && CurrentPart is { } part && CmbLevel.SelectedItem is byte level)
+                part.Level = level;
+        };
+
+        CmbDamageType.SelectionChanged += (_, _) =>
+        {
+            if (!_suppress && CurrentPart is { } part && CmbDamageType.SelectedItem is ValueTuple<string, byte> chosen)
+                part.DamageTypeLabel = chosen.Item2;
+        };
     }
 
     private void CommitSkillText(int index, string? text)
@@ -590,7 +550,7 @@ public partial class MainWindow : Window
 
     private void OnApplyLevelClick(object? sender, RoutedEventArgs e)
     {
-        if (_doc is null || NumLevel.Value is not { } level)
+        if (_doc is null || CmbLevel.SelectedItem is not byte level)
             return;
 
         foreach (var part in _doc.Parts)

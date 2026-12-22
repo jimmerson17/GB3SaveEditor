@@ -69,26 +69,33 @@
                             <TextBlock x:Name="TxtPartCount" VerticalAlignment="Center" Foreground="Gray" />
                         </StackPanel>
 
-                        <Grid ColumnDefinitions="Auto,150,20,Auto,150,20,Auto,150" RowDefinitions="Auto,Auto,Auto,Auto">
-                            <TextBlock Grid.Row="0" Grid.Column="0" x:Name="LblPartId" Text="ID" VerticalAlignment="Center" Margin="0,4,8,4" IsVisible="False" />
-                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtPartId" Margin="0,4" IsVisible="False" />
-                            <TextBlock Grid.Row="0" Grid.Column="3" x:Name="LblPartDps" Text="Bonus Damage" VerticalAlignment="Center" Margin="0,4,8,4" />
-                            <TextBox Grid.Row="0" Grid.Column="4" x:Name="TxtPartDps" Margin="0,4" />
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto">
+                            <Grid Grid.Column="0" Grid.Row="0" ColumnDefinitions="Auto,150" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,0,20,0">
+                                <TextBlock Grid.Row="0" Grid.Column="0" x:Name="LblPartId" Text="ID" VerticalAlignment="Center" Margin="0,4,8,4" IsVisible="False" />
+                                <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtPartId" Margin="0,4" IsVisible="False" />
 
-                            <TextBlock Grid.Row="1" Grid.Column="3" Text="Level" VerticalAlignment="Center" Margin="0,4,8,4" />
-                            <NumericUpDown Grid.Row="1" Grid.Column="4" x:Name="NumLevel" Minimum="1" Maximum="30" Margin="0,4" />
-                            <TextBlock Grid.Row="1" Grid.Column="6" Text="Rarity" VerticalAlignment="Center" Margin="0,4" />
-                            <ComboBox Grid.Row="1" Grid.Column="7" x:Name="CmbRarity" Margin="0,4" HorizontalAlignment="Stretch" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" x:Name="LblPartDps" Text="Bonus Damage" VerticalAlignment="Center" Margin="0,4,8,4" />
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtPartDps" Margin="0,4" />
 
-                            <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="7" Orientation="Horizontal" Spacing="10" Margin="0,6">
-                                <Button x:Name="BtnApplyLevel" Content="Apply level to all parts" Click="OnApplyLevelClick" />
-                                <Button x:Name="BtnApplyRarity" Content="Apply rarity to all parts" Click="OnApplyRarityClick" />
-                            </StackPanel>
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Damage Type" VerticalAlignment="Center" Margin="0,4,8,4" x:Name="LblDamageType" />
+                                <ComboBox Grid.Row="2" Grid.Column="1" x:Name="CmbDamageType" Margin="0,4" HorizontalAlignment="Stretch" />
 
-                            <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="8" x:Name="ChkShowIds" Content="Show numeric IDs (advanced)" Margin="0,6" />
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Level" VerticalAlignment="Center" Margin="0,4,8,4" />
+                                <ComboBox Grid.Row="3" Grid.Column="1" x:Name="CmbLevel" Margin="0,4" HorizontalAlignment="Stretch" />
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="Rarity" VerticalAlignment="Center" Margin="0,4" />
+                                <ComboBox Grid.Row="4" Grid.Column="1" x:Name="CmbRarity" Margin="0,4" HorizontalAlignment="Stretch" />
+
+                                <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10" Margin="0,6">
+                                    <Button x:Name="BtnApplyLevel" Content="Apply level to all parts" Click="OnApplyLevelClick" />
+                                    <Button x:Name="BtnApplyRarity" Content="Apply rarity to all parts" Click="OnApplyRarityClick" />
+                                </StackPanel>
+
+                                <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" x:Name="ChkShowIds" Content="Show numeric IDs (advanced)" Margin="0,6" />
+                            </Grid>
+
+                            <Grid Grid.Column="1" Grid.Row="0" x:Name="AbilityGrid" ColumnDefinitions="Auto,320,90,Auto,10,90" />
                         </Grid>
-
-                        <Grid x:Name="AbilityGrid" ColumnDefinitions="Auto,320,90,Auto,10,90" />
                     </StackPanel>
                 </Expander>
                 <Expander Header="EX skill proficiency" IsExpanded="False">
