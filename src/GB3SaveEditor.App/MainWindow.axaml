@@ -104,6 +104,16 @@
                         <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="Gray"
                                    Text="Each in-progress skill shows its accumulated proficiency and bar fill (bar max is an estimate of ~1650). Match the percentage to the bars you see in-game to identify a skill, then mark it mastered." />
                         <StackPanel x:Name="ProficiencyRows" Spacing="4" />
+                        <Separator />
+                        <TextBlock Text="EX skill stars" FontWeight="Bold" />
+                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="Gray"
+                                   Text="The star is a separate flag per skill (0 = none, 1 = usage restriction unlocked, 2 = starred). Giving a star writes the same flag gameplay writes. Calibrated range covers melee-skill ability ids 133-196 (Quad Slicer / Slash Rave chains)." />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBox x:Name="TxtStarSearch" Width="240" Watermark="skill name, e.g. Quad Slicer" />
+                            <Button x:Name="BtnStarLookup" Content="look up" />
+                            <TextBlock x:Name="TxtStarState" VerticalAlignment="Center" Foreground="Gray" />
+                            <Button x:Name="BtnStarGive" Content="give star" IsVisible="False" />
+                        </StackPanel>
                     </StackPanel>
                 </Expander>
 

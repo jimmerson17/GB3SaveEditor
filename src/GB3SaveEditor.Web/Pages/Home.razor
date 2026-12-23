@@ -222,6 +222,24 @@
             }
         </tbody>
     </table>
+    <h3>EX skill stars</h3>
+    <p class="hint">
+        The star itself is a separate flag per skill (0 = no star, 1 = usage restriction unlocked, 2 = starred).
+        Giving a skill a star here writes the same flag gameplay writes. Works for the melee-skill range
+        calibrated so far (ability ids 133 to 196, which covers the Quad Slicer / Slash Rave chains).
+    </p>
+    <div class="skill-picker">
+        <input list="ability-list" @bind="_starSearch" placeholder="skill name, e.g. Quad Slicer" />
+        <button class="btn small" @onclick="LookupStarFlag">look up</button>
+        @if (_starSkillId is not null)
+        {
+            <span class="star-state">@_starStateText</span>
+            @if (_starFlagValue != 2)
+            {
+                <button class="btn small" @onclick="GiveStar">give star</button>
+            }
+        }
+    </div>
 }
 
 @code {
@@ -420,6 +438,54 @@
         RefreshProficiency();
         SetStatus($"Entry #{entry + 1} proficiency set to {value}. Save to write it out.", false);
     }
+
+    private string _starSearch = "";
+    private int? _starSkillId;
+    private byte _starFlagValue;
+    private string _starStateText = "";
+
+    private void LookupStarFlag()
+    {
+        _starSkillId = null;
+        if (_doc is null)
+            return;
+        var id = AbilityNames.FindId(_starSearch);
+        if (id is null)
+        {
+            SetStatus("Skill not found.", true);
+            return;
+        }
+        try
+        {
+            _starFlagValue = _doc.GetSkillStarFlag(id.Value);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            SetStatus(ex.Message, true);
+            return;
+        }
+        _starSkillId = id;
+        _starStateText = StarStateText(id.Value, _starFlagValue);
+        SetStatus($"{_starStateText}.", false);
+    }
+
+    private void GiveStar()
+    {
+        if (_doc is null || _starSkillId is null)
+            return;
+        _doc.StarSkill(_starSkillId.Value);
+        _starFlagValue = 2;
+        _starStateText = StarStateText(_starSkillId.Value, _starFlagValue);
+        SetStatus($"{AbilityNames.GetDisplayName(_starSkillId.Value)} starred. Save to write it out.", false);
+    }
+
+    private static string StarStateText(int abilityId, byte flag) => flag switch
+    {
+        0 => $"{AbilityNames.GetDisplayName(abilityId)}: no star",
+        1 => $"{AbilityNames.GetDisplayName(abilityId)}: usage restriction unlocked, no star",
+        2 => $"{AbilityNames.GetDisplayName(abilityId)}: starred",
+        _ => $"{AbilityNames.GetDisplayName(abilityId)}: unknown flag {flag}",
+    };
 
     private async Task LoadFileAsync(InputFileChangeEventArgs e)
     {

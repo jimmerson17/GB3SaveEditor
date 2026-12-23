@@ -199,6 +199,32 @@ public sealed class SaveDocument
     /// <summary>Marks the proficiency slot mastered by writing the game's -1 sentinel.</summary>
     public void MarkProficiencyMastered(int index) => SetProficiency(index, -1);
 
+    // Star flags for EX skills. Calibrated against the user's saves: Quad Slicer
+    // (ability 169) stars at 0x1CF6E (0 = none, 1 = usage restriction unlocked,
+    // 2 = starred) and Slash Rave (170) unlocks at 0x1CF71, i.e. one byte per skill
+    // with a 3-byte stride. Only the calibrated window is writable.
+    public const long StarFlagAnchorOffset = 0x1CF6E;
+    public const int StarFlagAnchorAbility = 169;
+    public const int StarFlagStride = 3;
+
+    public static long StarFlagOffset(int abilityId)
+    {
+        long offset = StarFlagAnchorOffset + (long)(abilityId - StarFlagAnchorAbility) * StarFlagStride;
+        if (offset < 0x1CF00 || offset > 0x1CFC0)
+            throw new ArgumentOutOfRangeException(
+                nameof(abilityId),
+                $"Star flags are only calibrated for ability ids {StarFlagAnchorAbility - (StarFlagAnchorOffset - 0x1CF00) / StarFlagStride}..{StarFlagAnchorAbility + (0x1CFC0 - StarFlagAnchorOffset) / StarFlagStride}.");
+        return offset;
+    }
+
+    /// <summary>Reads the star state byte for an EX skill (0/1/2).</summary>
+    public byte GetSkillStarFlag(int abilityId) => _data[StarFlagOffset(abilityId)];
+
+    public void SetSkillStarFlag(int abilityId, byte value) => _data[StarFlagOffset(abilityId)] = value;
+
+    /// <summary>Gives the skill its in-game star (matches what gameplay writes).</summary>
+    public void StarSkill(int abilityId) => SetSkillStarFlag(abilityId, 2);
+
     /// <summary>
     /// Produces the edited save file. All part edits are already reflected in the
     /// buffer, so this is simply a copy of the original bytes.

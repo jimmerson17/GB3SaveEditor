@@ -41,6 +41,30 @@ public class SaveDocumentTests
         return data; // rest of file stays zeros → part list ends at first Id == 0
     }
 
+    [Fact]
+    public void StarFlagOffset_DerivedFromAbilityIdForCalibratedRange()
+    {
+        Assert.Equal(0x1CF6E, SaveDocument.StarFlagOffset(169)); // Quad Slicer
+        Assert.Equal(0x1CF71, SaveDocument.StarFlagOffset(170)); // Slash Rave
+        Assert.Equal(0x1CF6B, SaveDocument.StarFlagOffset(168));
+    }
+
+    [Fact]
+    public void StarSkill_WritesTwoAtDerivedOffset()
+    {
+        var save = SaveDocument.Load(MakeSave());
+        save.StarSkill(169);
+        Assert.Equal(2, save.GetSkillStarFlag(169));
+        Assert.Equal(0, save.GetSkillStarFlag(170));
+    }
+
+    [Fact]
+    public void StarFlagOffset_OutsideCalibratedRange_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => SaveDocument.StarFlagOffset(100));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SaveDocument.StarFlagOffset(300));
+    }
+
     private static void WriteInt32(byte[] d, long o, int v) => Array.Copy(BitConverter.GetBytes(v), 0, d, o, 4);
     private static void WriteInt16(byte[] d, long o, short v) => Array.Copy(BitConverter.GetBytes(v), 0, d, o, 2);
     private static void WriteSingle(byte[] d, long o, float v) => Array.Copy(BitConverter.GetBytes(v), 0, d, o, 4);

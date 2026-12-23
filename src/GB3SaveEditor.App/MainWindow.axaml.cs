@@ -370,7 +370,63 @@ public partial class MainWindow : Window
             row.Children.Add(button);
             ProficiencyRows.Children.Add(row);
         }
+
+        ResetStarLookup();
     }
+
+    private int? _starSkillId;
+    private byte _starFlagValue;
+
+    private void ResetStarLookup()
+    {
+        _starSkillId = null;
+        TxtStarState.Text = "";
+        BtnStarGive.IsVisible = false;
+    }
+
+    private void LookupStarFlag()
+    {
+        ResetStarLookup();
+        if (_doc is null)
+            return;
+        var id = AbilityNames.FindId(TxtStarSearch.Text);
+        if (id is null)
+        {
+            SetStatus("Skill not found.", true);
+            return;
+        }
+        try
+        {
+            _starFlagValue = _doc.GetSkillStarFlag(id.Value);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            SetStatus(ex.Message, true);
+            return;
+        }
+        _starSkillId = id;
+        TxtStarState.Text = StarStateText(id.Value, _starFlagValue);
+        BtnStarGive.IsVisible = _starFlagValue != 2;
+    }
+
+    private void GiveStar()
+    {
+        if (_doc is null || _starSkillId is null)
+            return;
+        _doc.StarSkill(_starSkillId.Value);
+        _starFlagValue = 2;
+        TxtStarState.Text = StarStateText(_starSkillId.Value, _starFlagValue);
+        BtnStarGive.IsVisible = false;
+        SetStatus($"{AbilityNames.GetDisplayName(_starSkillId.Value)} starred. Save as... to write it out.", false);
+    }
+
+    private static string StarStateText(int abilityId, byte flag) => flag switch
+    {
+        0 => $"{AbilityNames.GetDisplayName(abilityId)}: no star",
+        1 => $"{AbilityNames.GetDisplayName(abilityId)}: usage restriction unlocked, no star",
+        2 => $"{AbilityNames.GetDisplayName(abilityId)}: starred",
+        _ => $"{AbilityNames.GetDisplayName(abilityId)}: unknown flag {flag}",
+    };
 
     private void RefreshPartFields()
     {
@@ -475,6 +531,9 @@ public partial class MainWindow : Window
     private void WireHandlers()
     {
         CmbParts.SelectionChanged += (_, _) => RefreshPartFields();
+
+        BtnStarLookup.Click += (_, _) => LookupStarFlag();
+        BtnStarGive.Click += (_, _) => GiveStar();
 
         HookText(TxtCredits, v => { if (TryInt(v, out var p)) _doc!.Credits = p; });
         HookText(TxtExperience, v => { if (TryInt(v, out var p)) _doc!.Experience = p; });
